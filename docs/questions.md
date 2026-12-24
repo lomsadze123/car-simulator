@@ -150,6 +150,20 @@ the cabin fan sits below the glove box. Pressures and temperatures are typical f
 - [ ] When was the cabin air filter last changed?
 - [ ] The cabin fan recall (SR-15-003) is only for 2011 cars, not for yours.
 
+## Engine sound
+
+All sound is calculated, not recorded from a car. Claude measured it, but cannot listen to it, so your ears
+are the real test. Headphones or good speakers play the low notes that a laptop cannot.
+
+- [ ] Sit in your car at warm idle, then press **Sound** in the cabin view. Is the character similar? What is
+      too loud or missing?
+- [ ] Try **Misfire in cylinder 2**, then your car at idle. Is its beat even?
+- [ ] Try **Slow CVT pressure control** and **Worn engine mount** in the cabin view. Is one of them like the
+      vibration that you feel?
+- [ ] Start your car cold and listen underneath the middle. Any puffing or ticking that goes away when it is
+      warm? That would point to an exhaust leak, the cheap reason for P0421. Do this outdoors, in P with the
+      parking brake on, and never reach or crawl under the car.
+
 ## Useful for every phase
 
 Put these in `reference/` (Git ignores that folder):

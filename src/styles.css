@@ -387,6 +387,11 @@ button {
   background: #cbd8d7;
 }
 
+.fault .actions button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--panel);
+}
+
 .fault .actions .main {
   background: var(--ink);
   color: var(--panel);
@@ -907,6 +912,16 @@ button {
   justify-content: space-between;
   gap: 0.5rem;
   justify-self: stretch;
+}
+
+.view-tools {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.view-tools .segmented:last-child {
+  flex: none;
 }
 
 .flow-bar {

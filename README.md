@@ -20,6 +20,8 @@ npm run check    # formatting, types, lint, tests, build
 - `src/diagnosis`: ranks causes from symptoms and check results, and reads and writes the saved case.
   Plain TypeScript.
 - `src/service`: the service log, and when each job is due. Plain TypeScript.
+- `src/sound`: the sound of the car. `heard.ts` says how loud each noise is at the place of the camera,
+  `synth.ts` calculates the wave, and `worklet.ts` runs it in the audio thread. Plain TypeScript.
 - `src/store`: what is selected and shown, and the loop that runs the simulation.
 - `src/scene`: the 3D car. `engine/`, `cvt/`, `chassis/`, `body/` and `cabin/` hold the parts, and
   `space.ts` the room each one takes. In `body/`, `surface.ts` has the curves of the car and
@@ -48,6 +50,12 @@ Flows (air, fuel, exhaust, coolant, oil, power, brake fluid, refrigerant, cabin 
 shown in X-ray. Their markers show
 direction and more or less flow, not the real speed. For brake fluid they show pressure: the fluid itself
 hardly moves.
+
+**Sound** is off until you press the button. Nothing is recorded: the sound is calculated from the same
+simulation, so an engine that misses a beat really has a cylinder that gives no pulse. The camera view is
+where you listen from: quiet and dull in the cabin, loud exhaust underneath. Slow motion does not slow the
+sound. `src/data/faultSounds.ts` says what to listen for, and a test plays each demo with and without the
+fault to check that the noise is really there. Pitch and loudness are estimates, not recordings of this car.
 
 A fault changes an input of the simulation, and the symptoms follow from that. To add one: its id in
 `src/sim/faults.ts`, its effect in the simulation, its text and demo drive in `src/data/faults.ts`,
