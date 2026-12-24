@@ -1,0 +1,70 @@
+import type { Vec3 } from '../data/views';
+import type { PartId } from '../data/parts';
+
+/** A box in car coordinates. */
+export interface Box {
+  min: Vec3;
+  max: Vec3;
+}
+
+const space = (min: Vec3, max: Vec3): readonly Box[] => [{ min, max }];
+
+/**
+ * The space each part takes, so the camera knows where to look. Never drawn. Body panels are
+ * missing on purpose: the outside view shows them.
+ */
+export const PART_SPACE: Partial<Record<PartId, readonly Box[]>> = {
+  'engine-block': space([1.41, 0.345, 0.005], [1.63, 0.637, 0.415]),
+  'cylinder-head': space([1.43, 0.637, 0.005], [1.61, 0.8, 0.415]),
+  pistons: space([1.45, 0.38, 0.02], [1.59, 0.637, 0.4]),
+  crankshaft: space([1.44, 0.34, 0], [1.6, 0.5, 0.45]),
+  camshafts: space([1.42, 0.71, 0.02], [1.62, 0.81, 0.47]),
+  valves: space([1.45, 0.64, 0.04], [1.59, 0.75, 0.38]),
+  'timing-chain': space([1.42, 0.395, 0.425], [1.62, 0.81, 0.443]),
+  'timing-cover': space([1.4, 0.33, 0.418], [1.64, 0.82, 0.48]),
+  'drive-belt': space([1.45, 0.34, 0.49], [1.79, 0.68, 0.52]),
+  'oil-pan': space([1.41, 0.295, 0.005], [1.63, 0.345, 0.415]),
+  'ignition-coils': space([1.5, 0.66, 0.05], [1.54, 0.87, 0.37]),
+  'intake-manifold': space([1.6, 0.65, 0], [1.85, 0.75, 0.42]),
+  'fuel-injectors': space([1.61, 0.7, 0.03], [1.67, 0.79, 0.39]),
+  'throttle-body': space([1.75, 0.65, -0.075], [1.85, 0.75, -0.005]),
+  'air-cleaner': space([1.6, 0.68, -0.57], [1.88, 0.91, -0.08]),
+  'engine-mounts': [
+    ...space([1.43, 0.69, 0.47], [1.57, 0.83, 0.68]),
+    ...space([1.38, 0.66, -0.64], [1.52, 0.81, -0.4]),
+    ...space([1.05, 0.39, -0.06], [1.24, 0.49, 0.02]),
+  ],
+  'exhaust-manifold': space([1.17, 0.54, 0.05], [1.44, 0.71, 0.37]),
+  catalyst: space([1.15, 0.36, 0.145], [1.26, 0.55, 0.255]),
+  'o2-upstream': space([1.1, 0.54, 0.18], [1.18, 0.6, 0.22]),
+  'o2-downstream': space([1.09, 0.33, 0.18], [1.17, 0.39, 0.22]),
+  radiator: space([1.99, 0.35, -0.36], [2.05, 0.77, 0.36]),
+  'cooling-fan': space([1.94, 0.37, -0.19], [1.985, 0.75, 0.19]),
+  thermostat: space([1.59, 0.62, -0.075], [1.66, 0.69, -0.005]),
+  'water-pump': space([1.565, 0.56, 0.48], [1.675, 0.67, 0.52]),
+  alternator: space([1.69, 0.5, 0.34], [1.82, 0.63, 0.52]),
+  starter: space([1.635, 0.445, 0], [1.705, 0.545, 0.17]),
+
+  'cvt-case': space([1.22, 0.243, -0.42], [1.672, 0.633, -0.005]),
+  'torque-converter': space([1.39, 0.29, -0.155], [1.65, 0.55, -0.007]),
+  planetary: space([1.435, 0.335, -0.175], [1.605, 0.505, -0.1]),
+  'cvt-pulleys': space([1.303, 0.337, -0.385], [1.603, 0.608, -0.17]),
+  'valve-body': space([1.4, 0.286, -0.385], [1.585, 0.325, -0.195]),
+  differential: space([1.245, 0.265, -0.245], [1.425, 0.555, -0.115]),
+  'drive-shafts': space([1.29, 0.31, -0.7], [1.38, 0.4, 0.7]),
+
+  battery: space([1.39, 0.806, -0.54], [1.59, 0.985, -0.28]),
+  'fuel-tank': space([-0.87, 0.28, -0.55], [-0.25, 0.49, 0.55]),
+  'exhaust-pipe': space([-2.03, 0.2, -0.07], [1.22, 0.44, 0.6]),
+  brakes: space([-1.5, 0.18, -0.74], [1.5, 0.51, 0.74]),
+  suspension: space([-1.48, 0.22, -0.71], [1.42, 0.92, 0.71]),
+  'steering-rack': space([0.95, 0.34, -0.655], [1.22, 0.5, 0.655]),
+
+  'instrument-cluster': space([0.58, 0.92, -0.53], [0.64, 1.05, -0.19]),
+  'steering-wheel': space([0.38, 0.74, -0.55], [0.58, 1.1, -0.17]),
+  shifter: space([0.26, 0.6, -0.07], [0.46, 0.8, 0.07]),
+  pedals: space([0.72, 0.45, -0.46], [0.9, 0.72, -0.2]),
+  seats: space([-1.45, 0.45, -0.66], [0.26, 1.38, 0.66]),
+
+  tailgate: space([-2.06, 0.64, -0.7], [-1.62, 1.54, 0.7]),
+};

@@ -1,0 +1,94 @@
+import { HEAT, RPM_TO_RAD } from './params';
+import type { Sim } from './state';
+import { speedKmh } from './step';
+
+export type Phase =
+  | 'off'
+  | 'ignition'
+  | 'cranking'
+  | 'stalled'
+  | 'cold-idle'
+  | 'warm-idle'
+  | 'accelerating'
+  | 'cruising'
+  | 'coasting'
+  | 'braking';
+
+/** What the car is doing now, as one word for the screen to explain. */
+export function phaseOf(sim: Sim): Phase {
+  const { controls, engine, vehicle, heat } = sim;
+  if (engine.cranking) return 'cranking';
+  if (!engine.running) {
+    if (!controls.ignition) return 'off';
+    return engine.stalled ? 'stalled' : 'ignition';
+  }
+  if (Math.abs(speedKmh(sim)) < 2 && controls.throttle === 0) {
+    return heat.coolant < 60 ? 'cold-idle' : 'warm-idle';
+  }
+  if (controls.brake > 0) return 'braking';
+  if (controls.throttle === 0) return 'coasting';
+  return vehicle.smoothAcceleration * Math.sign(vehicle.wheel || 1) > 0.25
+    ? 'accelerating'
+    : 'cruising';
+}
+
+export type Warning = 'check-engine' | 'overheating' | 'oil' | 'battery';
+
+export function warningsOf(sim: Sim): Warning[] {
+  const { controls, engine, heat, codes } = sim;
+  if (!controls.ignition) return [];
+  const stopped = !engine.running && !engine.cranking;
+  const warnings: Warning[] = [];
+  if (codes.length > 0) warnings.push('check-engine');
+  if (heat.coolant > HEAT.overheat) warnings.push('overheating');
+  if (stopped) warnings.push('oil', 'battery');
+  return warnings;
+}
+
+const SLIP_PAUSE = 1;
+
+/** Everything the screen shows, copied out of the simulation a few times per second. */
+export function snapshot(sim: Sim) {
+  const { engine, heat, cvt, exhaust, vehicle, controls, monitor } = sim;
+  return {
+    ...controls,
+    phase: phaseOf(sim),
+    warnings: warningsOf(sim),
+    codes: [...sim.codes],
+    faults: { ...sim.faults },
+    running: engine.running,
+    cranking: engine.cranking,
+    rpm: engine.rpm,
+    torque: engine.torque,
+    charge: engine.charge,
+    airFlow: engine.airFlow,
+    fuelCut: engine.fuelCut,
+    volts: engine.volts,
+    misfires: engine.misfires,
+    speed: speedKmh(sim),
+    wheelRpm: Math.abs(vehicle.wheel) / RPM_TO_RAD,
+    vibration: vehicle.vibration,
+    coolant: heat.coolant,
+    oil: heat.oil,
+    catalyst: heat.catalyst,
+    thermostat: heat.thermostat,
+    fan: heat.fan,
+    ratio: cvt.ratio,
+    turbineRpm: cvt.turbineRpm,
+    primaryRpm: Math.abs(cvt.primaryRpm),
+    lockup: cvt.lockup,
+    clutch: cvt.clutch,
+    pressure: cvt.pressure,
+    targetPressure: cvt.targetPressure,
+    slip: Math.abs(cvt.slip),
+    /** Slip comes in short bursts. This stays true between them. */
+    slipping: sim.time - cvt.lastSlip < SLIP_PAUSE,
+    frontVolts: exhaust.frontVolts,
+    rearVolts: exhaust.rearVolts,
+    closedLoop: exhaust.closedLoop,
+    oxygen: exhaust.oxygen,
+    catalystIndex: monitor.catalystIndex,
+  };
+}
+
+export type Live = ReturnType<typeof snapshot>;

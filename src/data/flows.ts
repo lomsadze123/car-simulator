@@ -1,0 +1,90 @@
+import type { FlowId } from '../sim/flows';
+import type { PartId } from './parts';
+
+export interface Flow {
+  id: FlowId;
+  name: string;
+  color: string;
+  /** Parts it runs through. Drawn see-through. */
+  carriers: readonly PartId[];
+  /** Parts that act on it. They stay clear. */
+  actors: readonly PartId[];
+}
+
+/** Light and dark colours on purpose: the workshop behind them is middle grey. */
+export const FLOWS: readonly Flow[] = [
+  {
+    id: 'air',
+    name: 'Air',
+    color: '#f2faff',
+    carriers: ['air-cleaner', 'throttle-body', 'intake-manifold', 'cylinder-head'],
+    actors: ['valves', 'pistons'],
+  },
+  {
+    id: 'fuel',
+    name: 'Fuel',
+    color: '#c8f060',
+    carriers: ['fuel-tank', 'intake-manifold', 'cylinder-head'],
+    actors: ['fuel-injectors', 'valves'],
+  },
+  {
+    id: 'exhaust',
+    name: 'Exhaust',
+    color: '#2a221d',
+    carriers: ['exhaust-manifold', 'catalyst', 'exhaust-pipe', 'cylinder-head'],
+    actors: ['valves', 'o2-upstream', 'o2-downstream'],
+  },
+  {
+    id: 'coolant',
+    name: 'Coolant',
+    color: '#0a55c0',
+    carriers: ['radiator', 'engine-block', 'cylinder-head'],
+    actors: ['water-pump', 'thermostat', 'cooling-fan'],
+  },
+  {
+    id: 'oil',
+    name: 'Oil',
+    color: '#8c4a00',
+    carriers: ['engine-block', 'cylinder-head', 'oil-pan', 'cvt-case', 'cvt-pulleys'],
+    actors: ['crankshaft', 'camshafts', 'valve-body'],
+  },
+  {
+    id: 'power',
+    name: 'Power',
+    color: '#b0128a',
+    carriers: ['engine-block', 'cvt-case', 'wheels'],
+    actors: [
+      'pistons',
+      'crankshaft',
+      'torque-converter',
+      'planetary',
+      'cvt-pulleys',
+      'differential',
+      'drive-shafts',
+    ],
+  },
+];
+
+/** Gas that the catalyst has cleaned. */
+export const CLEANED = '#d9d3c8';
+/** Hot coolant. Cold coolant has the colour of the flow. */
+export const HOT_COOLANT = '#ff6b3d';
+
+export type FlowRole = 'actor' | 'carrier' | 'other';
+
+const ROLES = new Map(
+  FLOWS.map(({ id, carriers, actors }) => [
+    id,
+    new Map<PartId, FlowRole>([
+      ...carriers.map((part) => [part, 'carrier'] as const),
+      ...actors.map((part) => [part, 'actor'] as const),
+    ]),
+  ]),
+);
+
+/** What a part has to do with the flows that are shown. */
+export function flowRole(part: PartId, flows: readonly FlowId[]): FlowRole {
+  const roles = flows.map((flow) => ROLES.get(flow)?.get(part));
+  if (roles.includes('actor')) return 'actor';
+  return roles.includes('carrier') ? 'carrier' : 'other';
+}

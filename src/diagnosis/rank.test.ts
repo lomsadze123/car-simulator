@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { CAUSES, CHECKS, RULES, SYMPTOMS, type CheckId, type SymptomId } from '../data/diagnosis';
+import { FAULT_IDS } from '../sim/faults';
+import { MY_CASE } from '../data/myCar';
+import { nextChecks, rank, type Evidence } from './rank';
+
+const evidence = (symptoms: SymptomId[], results: Evidence['results'] = {}): Evidence => ({
+  symptoms,
+  results,
+});
+const mine = (results: Evidence['results'] = {}) => evidence([...MY_CASE.symptoms], results);
+const levelOf = (e: Evidence, cause: string) => rank(e).find((r) => r.cause === cause)?.level;
+const P0421_CAUSES = ['exhaust-leak', 'rear-o2-bad', 'misfire', 'catalyst-worn'];
+
+describe('the case this site was built for: P0421 with shudder at low speed', () => {
+  it('puts CVT pressure control first, and calls only that likely', () => {
+    const ranked = rank(mine());
+    expect(ranked[0]).toMatchObject({ cause: 'cvt-pressure', level: 'likely' });
+    expect(ranked.filter((r) => r.level === 'likely')).toHaveLength(1);
+  });
+
+  it('mentions both CVT recalls as possible', () => {
+    expect(levelOf(mine(), 'range-switch')).toBe('possible');
+    expect(levelOf(mine(), 'cvt-fluid-low')).toBe('possible');
+  });
+
+  it('starts with the free VIN lookup', () => {
+    expect(nextChecks(mine())[0]).toBe('vin-lookup');
+  });
+
+  it('puts the catalyst below every cheaper cause of P0421', () => {
+    const order = rank(mine())
+      .map((r) => r.cause)
+      .filter((cause) => P0421_CAUSES.includes(cause));
+    expect(order.at(-1)).toBe('catalyst-worn');
+    expect(order).toHaveLength(4);
+  });
+
+  it('calls the catalyst likely only after leak, sensor and misfire are ruled out', () => {
+    const results: Evidence['results'] = {};
+    const steps = [
+      ['misfire-count', 'none'],
+      ['exhaust-test', 'tight'],
+      ['o2-test', 'good'],
+    ] as const;
+    for (const [check, outcome] of steps) {
+      expect(levelOf(mine(results), 'catalyst-worn')).toBe('possible');
+      results[check] = outcome;
+    }
+    expect(levelOf(mine(results), 'catalyst-worn')).toBe('likely');
+    expect(levelOf(mine(results), 'exhaust-leak')).toBe('ruled out');
+  });
+});
+
+describe('rank', () => {
+  it('says nothing without symptoms', () => {
+    expect(rank(evidence([]))).toEqual([]);
+    expect(nextChecks(evidence([]))).toEqual([]);
+  });
+
+  it('puts a found cause first, and what was ruled out last', () => {
+    const ranked = rank(mine({ 'exhaust-test': 'leak', 'misfire-count': 'none' }));
+    expect(ranked[0]).toMatchObject({ cause: 'exhaust-leak', level: 'found' });
+    expect(ranked.at(-1)).toMatchObject({ cause: 'misfire', level: 'ruled out' });
+  });
+
+  it('gives a reason for every rank', () => {
+    for (const { reasons, cause } of rank(mine({ 'idle-compare': 'gone-in-n' }))) {
+      expect(reasons.length, cause).toBeGreaterThan(0);
+      for (const { text } of reasons) expect(text.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('believes a worn mount when the shaking stops in N', () => {
+    expect(levelOf(mine({ 'idle-compare': 'gone-in-n' }), 'mount-worn')).toBe('likely');
+    expect(levelOf(mine({ 'idle-compare': 'none' }), 'mount-worn')).toBe('less likely');
+  });
+
+  it.each([
+    ['slow-warm', 'thermostat-open'],
+    ['overheating', 'thermostat-closed'],
+    ['slow-crank', 'battery-weak'],
+    ['light-oil', 'oil-low'],
+    ['P0300', 'misfire'],
+  ] as const)('%s leads to %s', (symptom, cause) => {
+    const first = rank(evidence([symptom]))
+      .filter((r) => r.level === 'likely')
+      .map((r) => r.cause);
+    expect(first).toContain(cause);
+  });
+});
+
+describe('nextChecks', () => {
+  it('goes from free to expensive', () => {
+    const price = { free: 0, tool: 1, workshop: 2 };
+    const costs = nextChecks(mine()).map((id) => price[CHECKS[id].cost]);
+    expect(costs).toEqual([...costs].sort((a, b) => a - b));
+  });
+
+  it('leaves out what is done and what can no longer change anything', () => {
+    const left = nextChecks(mine({ 'vin-lookup': 'none', 'misfire-count': 'none' }));
+    expect(left).not.toContain('vin-lookup');
+    expect(left).not.toContain('misfire-count');
+    expect(left).not.toContain('battery-test');
+  });
+});
+
+describe('the knowledge itself', () => {
+  it('can explain every symptom', () => {
+    for (const { id } of SYMPTOMS) expect(rank(evidence([id])), id).not.toEqual([]);
+  });
+
+  it('can settle every cause with at least one check', () => {
+    const settled = new Set(
+      Object.values(CHECKS)
+        .flatMap((check) =>
+          check.outcomes.flatMap((o) => o.effects.filter((e) => e.effect === 'found')),
+        )
+        .map((e) => e.cause),
+    );
+    for (const id of Object.keys(CAUSES)) expect(settled, id).toContain(id);
+  });
+
+  it('covers every fault the simulation can play', () => {
+    const played = Object.values(CAUSES).map((cause) => cause.fault);
+    for (const id of FAULT_IDS) expect(played, id).toContain(id);
+  });
+
+  it('has no rule twice', () => {
+    const keys = RULES.map(([symptom, cause]) => `${symptom} ${cause}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('has unique outcome names within a check', () => {
+    for (const id of Object.keys(CHECKS) as CheckId[]) {
+      const ids = CHECKS[id].outcomes.map((o) => o.id);
+      expect(new Set(ids).size, id).toBe(ids.length);
+    }
+  });
+});
