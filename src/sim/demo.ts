@@ -1,5 +1,5 @@
 import { heatBrakes } from './brakes';
-import { setSelector, startEngine } from './controls';
+import { coolDown, setSelector, startEngine } from './controls';
 import type { FaultId } from './faults';
 import { createSim, type Selector, type Sim } from './state';
 import { advance, speedKmh, step } from './step';
@@ -25,6 +25,14 @@ export interface Demo {
   lead?: number;
   /** Begin while the starter is turning. */
   starting?: boolean;
+  /** The car stood for a night before this. */
+  slept?: boolean;
+  lights?: boolean;
+  ac?: boolean;
+  /** Cabin fan, 0 to 1. */
+  blower?: number;
+  /** Temperature knob, 0 cold to 1 hot. */
+  warmth?: number;
 }
 
 /** Pulls away and stops accelerating at this speed. */
@@ -39,7 +47,12 @@ export function runDemo(sim: Sim, demo: Demo, broken: FaultId | null): void {
   const { faults } = sim;
   Object.assign(sim, createSim(demo));
   sim.faults = { ...faults, ...(broken && { [broken]: 1 }) };
+  if (demo.slept) coolDown(sim);
   startEngine(sim);
+  sim.controls.lights = demo.lights ?? false;
+  sim.controls.ac = demo.ac ?? false;
+  sim.controls.blower = demo.blower ?? 0;
+  sim.controls.warmth = demo.warmth ?? 0.5;
   if (demo.starting) return;
 
   advance(sim, 4);
@@ -70,7 +83,7 @@ export function repair(sim: Sim, id: FaultId): void {
   sim.cvt.lockSlipTime = 0;
   // The workshop also puts back what the fault used up.
   if (id === 'cvt-fluid-low') sim.cvt.fluid = 1;
-  if (id === 'alternator-weak') sim.engine.battery = 1;
+  if (id === 'alternator-weak' || id === 'battery-drain') sim.engine.battery = 1;
   if (id === 'brake-leak') sim.brakes.fluid = 1;
   sim.monitor = { ...createSim().monitor, misfiresAtStart: sim.engine.misfires };
 }

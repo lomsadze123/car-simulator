@@ -15,6 +15,7 @@ export const SYMPTOM_GROUPS = [
   { id: 'steering', name: 'Steering and ride' },
   { id: 'standing', name: 'Standing still' },
   { id: 'starting', name: 'Starting and temperature' },
+  { id: 'comfort', name: 'A/C, heating and lights' },
   { id: 'sounds', name: 'Sounds and spots' },
 ] as const;
 export type SymptomGroup = (typeof SYMPTOM_GROUPS)[number]['id'];
@@ -69,6 +70,16 @@ export const SYMPTOM_IDS = [
   'click-no-start',
   'slow-warm',
   'overheating',
+  'no-start',
+  'dead-morning',
+  'ac-warm',
+  'ac-clicks',
+  'ac-traffic',
+  'no-air',
+  'weak-air',
+  'always-hot',
+  'lights-dim',
+  'headlight-dark',
   'tick-cold',
   'drone',
   'spots',
@@ -181,6 +192,18 @@ export const SYMPTOMS: readonly Symptom[] = [
     alert: `${STOP} Never open the radiator cap while it is hot.`,
   },
 
+  { id: 'no-start', group: 'starting', name: 'Starter turns well, but the engine does not run' },
+  { id: 'dead-morning', group: 'starting', name: 'Battery is empty after standing' },
+
+  { id: 'ac-warm', group: 'comfort', name: 'A/C air is not cold' },
+  { id: 'ac-clicks', group: 'comfort', name: 'A/C clicks on and off every few seconds' },
+  { id: 'ac-traffic', group: 'comfort', name: 'A/C is cold on the road, but not in traffic' },
+  { id: 'no-air', group: 'comfort', name: 'No air from the vents' },
+  { id: 'weak-air', group: 'comfort', name: 'Weak air from the vents' },
+  { id: 'always-hot', group: 'comfort', name: 'Hot air although cold is selected' },
+  { id: 'lights-dim', group: 'comfort', name: 'Lights get dim' },
+  { id: 'headlight-dark', group: 'comfort', name: 'One headlight is dark' },
+
   { id: 'tick-cold', group: 'sounds', name: 'Ticking when cold that fades when warm' },
   { id: 'drone', group: 'sounds', name: 'Loud exhaust' },
   { id: 'spots', group: 'sounds', name: 'Fresh fluid spots under the car' },
@@ -222,6 +245,17 @@ export const CAUSE_IDS = [
   'wheel-bearing',
   'eps-dead',
   'cross-member-rust',
+  'ac-low',
+  'ac-clutch',
+  'condenser-blocked',
+  'blower-dead',
+  'cabin-filter',
+  'mix-door',
+  'fuel-pump-weak',
+  'pump-fuse',
+  'ground-bad',
+  'battery-drain',
+  'headlight-out',
 ] as const;
 export type CauseId = (typeof CAUSE_IDS)[number];
 
@@ -578,6 +612,114 @@ export const CAUSES: Record<CauseId, Cause> = {
       'Safety recalls SR-20-003 and SR-21-001 cover cars that were ever registered in a state with salted winter roads. A dealer protects or replaces it for free. If you see deep rust or holes, do not drive.',
     source: 'recallCrossMember',
   },
+  'ac-low': {
+    name: 'Too little refrigerant in the A/C',
+    part: 'ac-lines',
+    fault: 'ac-low',
+    what: 'Gas leaked out, so the compressor switches on and off all the time. Each time, the engine gets a small jolt.',
+    urgency: 'can-wait',
+    advice:
+      'Only a workshop may fill it, and it should find the leak first. Never use a bottle that promises to seal leaks. On 2013 and 2014 cars, Mitsubishi found leaks at the cold coil.',
+    source: 'coldTalk',
+  },
+  'ac-clutch': {
+    name: 'A/C clutch does not close',
+    part: 'ac-compressor',
+    fault: 'ac-clutch',
+    what: 'The belt turns the pulley, but the compressor behind it stands still.',
+    urgency: 'can-wait',
+    advice:
+      'Check fuse 7 and the relay before anyone sells you a compressor. Too little gas also keeps the clutch open.',
+    source: 'fuseTable',
+  },
+  'condenser-blocked': {
+    name: 'Blocked condenser, or its fan does not run',
+    part: 'condenser',
+    fault: 'condenser-blocked',
+    what: 'The heat cannot leave, so the pressure gets too high in traffic.',
+    urgency: 'can-wait',
+    advice: 'Rinse it gently with water. If it is clean, see if both fans run with the A/C on.',
+    source: 'practice',
+  },
+  'blower-dead': {
+    name: 'Cabin fan, its transistor or its fuse',
+    part: 'blower',
+    fault: 'blower-dead',
+    what: 'No air moves, so there is no cold, no heat and no clear windows.',
+    urgency: 'soon',
+    advice:
+      'Look at fuse 1 in the cabin box first. If only some speeds work, the transistor is the first suspect. Without air, the windshield can fog up while driving.',
+    source: 'blowerRecall',
+  },
+  'cabin-filter': {
+    name: 'Blocked cabin filter',
+    part: 'cabin-filter',
+    fault: 'cabin-filter',
+    what: 'Dirt in the paper lets only little air through.',
+    urgency: 'can-wait',
+    advice:
+      'Cheap, and you can change it yourself behind the glove box. Watch the arrow for the air.',
+    source: 'practice',
+  },
+  'mix-door': {
+    name: 'Mixing door of the heater sticks',
+    part: 'climate-box',
+    fault: 'mix-door',
+    what: 'All air goes through the heater, whatever you select.',
+    urgency: 'can-wait',
+    advice:
+      'Often only the small motor of the door. Ask for that before the dashboard is taken out.',
+    source: 'practice',
+  },
+  'fuel-pump-weak': {
+    name: 'Weak fuel pump',
+    part: 'fuel-pump',
+    fault: 'fuel-pump-weak',
+    what: 'The pressure falls when the engine needs much fuel, so the car hesitates and pulls weakly.',
+    urgency: 'soon',
+    advice:
+      'Have the pressure measured under load before you buy a pump. A pump that dies stops the car.',
+    source: 'practice',
+  },
+  'pump-fuse': {
+    name: 'Fuse or relay of the fuel pump',
+    part: 'engine-fuses',
+    fault: 'pump-fuse',
+    what: 'The pump gets no current, so no fuel comes.',
+    urgency: 'soon',
+    advice:
+      'Replace a blown fuse once, with the same number of amps. If it blows again, the pump or its wire needs a workshop. Never use a stronger fuse: the wire can burn.',
+    source: 'fuseTable',
+  },
+  'ground-bad': {
+    name: 'Rust at a cable or ground bolt',
+    part: 'main-cables',
+    fault: 'ground-bad',
+    what: 'The current has to squeeze through rust and loses its voltage there.',
+    urgency: 'soon',
+    advice:
+      'Cleaning costs almost nothing. Do it before you buy a battery or a starter. Take the minus clamp off first and put it back last.',
+    source: 'practice',
+  },
+  'battery-drain': {
+    name: 'Something stays on while the car is parked',
+    part: 'cabin-fuses',
+    fault: 'battery-drain',
+    what: 'A lamp, a charger or a stuck relay empties a good battery.',
+    urgency: 'can-wait',
+    advice:
+      'Unplug everything you added: chargers, cameras, code readers. Then look for a lamp in the glove box or trunk that stays on.',
+    source: 'practice',
+  },
+  'headlight-out': {
+    name: 'Bulb or fuse of one headlight',
+    part: 'lights',
+    fault: 'headlight-out',
+    what: 'Each side has its own bulb and its own fuse.',
+    urgency: 'soon',
+    advice: 'Do not drive in the dark like this. Do not touch the glass of the new bulb.',
+    source: 'fuseTable',
+  },
 };
 
 /** How much a piece of evidence counts. The levels in `rank.ts` are built on these. */
@@ -701,6 +843,35 @@ export const RULES: readonly (readonly [SymptomId, CauseId, number, string])[] =
   ['clunk-bumps', 'cross-member-rust', SOME, 'A loose arm would knock as well.'],
   ['clunk-bumps', 'tie-rod-worn', LITTLE, 'A joint with a gap can knock.'],
   ['hum-speed', 'wheel-bearing', STRONG, 'The balls run over worn spots, faster with speed.'],
+
+  ['ac-warm', 'ac-low', STRONG, 'The most common reason. A little leaks out over the years.'],
+  ['ac-warm', 'ac-clutch', SOME, 'Without the compressor, nothing gets cold.'],
+  ['ac-warm', 'condenser-blocked', SOME, 'Fits if it is better at higher speed.'],
+  ['ac-warm', 'mix-door', LITTLE, 'Cold air can be warmed up again by the heater.'],
+  ['ac-clicks', 'ac-low', STRONG, 'Pressure falls, switches off, comes back, and again.'],
+  ['ac-clicks', 'condenser-blocked', SOME, 'Too much pressure also switches it off.'],
+  ['ac-traffic', 'condenser-blocked', STRONG, 'At speed the wind helps, in traffic it does not.'],
+  ['ac-traffic', 'fan-dead', SOME, 'Both need the fan when the car stands.'],
+  ['no-air', 'blower-dead', STRONG, 'The fan is the only thing that moves this air.'],
+  ['weak-air', 'cabin-filter', STRONG, 'The most common reason, and the cheapest.'],
+  ['weak-air', 'blower-dead', SOME, 'Fits if some speeds do not work.'],
+  ['always-hot', 'mix-door', STRONG, 'This door decides between cold and hot.'],
+  ['slow-warm', 'mix-door', LITTLE, 'A door that sticks can also keep the air cold.'],
+  ['no-start', 'pump-fuse', STRONG, 'The starter works, so look for fuel first.'],
+  ['no-start', 'fuel-pump-weak', SOME, 'A dead pump feels the same as a blown fuse.'],
+  ['weak', 'fuel-pump-weak', SOME, 'Fits if it is weak only when you ask for much power.'],
+  ['hesitation', 'fuel-pump-weak', SOME, 'The engine waits for fuel.'],
+  ['harsh-pull', 'fuel-pump-weak', LITTLE, 'Too little fuel makes the pull uneven.'],
+  ['P0171', 'fuel-pump-weak', SOME, 'Too little fuel looks like too much air.'],
+  ['jumps', 'ac-low', LITTLE, 'Each start of the A/C compressor gives the engine a small jolt.'],
+  ['slow-crank', 'ground-bad', SOME, 'Rust at a clamp or bolt starves the starter.'],
+  ['click-no-start', 'ground-bad', SOME, 'Enough for the click, too little for the motor.'],
+  ['lights-dim', 'ground-bad', STRONG, 'The more is switched on, the more voltage rust eats.'],
+  ['lights-dim', 'alternator-weak', SOME, 'Without charging, the voltage falls slowly.'],
+  ['dead-morning', 'battery-drain', STRONG, 'A good battery lasts for weeks of standing.'],
+  ['dead-morning', 'battery-weak', SOME, 'An old battery cannot keep its charge.'],
+  ['dead-morning', 'alternator-weak', LITTLE, 'Perhaps it was never full.'],
+  ['headlight-dark', 'headlight-out', STRONG, 'Almost always the bulb.'],
 ];
 
 export const CHECK_IDS = [
@@ -726,6 +897,17 @@ export const CHECK_IDS = [
   'steer-play',
   'bounce-test',
   'hum-bend',
+  'ac-off',
+  'clutch-look',
+  'condenser-look',
+  'fan-speeds',
+  'filter-look',
+  'knob-test',
+  'pump-hum',
+  'fuse-look',
+  'ground-look',
+  'night-unplug',
+  'headlight-look',
   'misfire-count',
   'o2-compare',
   'fuel-trims',
@@ -743,6 +925,9 @@ export const CHECK_IDS = [
   'fluid-test',
   'balance',
   'axle-look',
+  'ac-service',
+  'fuel-pressure',
+  'drain-test',
 ] as const;
 export type CheckId = (typeof CHECK_IDS)[number];
 
@@ -766,6 +951,8 @@ export interface Check {
   /** What can hurt you. */
   careful?: string;
   source: SourceId;
+  /** Makes sense only for somebody who notices one of these. */
+  onlyWith?: readonly SymptomId[];
   outcomes: readonly Outcome[];
 }
 
@@ -930,7 +1117,8 @@ export const CHECKS: Record<CheckId, Check> = {
         effects: [
           to('battery-weak', 'ruled out'),
           to('alternator-weak', 'ruled out'),
-          to('starter-worn', 4),
+          to('starter-worn', SOME),
+          to('ground-bad', LITTLE),
         ],
       },
     ],
@@ -1078,6 +1266,148 @@ export const CHECKS: Record<CheckId, Check> = {
     outcomes: [
       { id: 'changes', name: 'Changes in bends', effects: [to('wheel-bearing', 4)] },
       { id: 'same', name: 'Always the same', effects: [to('wheel-bearing', -SOME)] },
+    ],
+  },
+  'ac-off': {
+    name: 'Drive once with the A/C off',
+    cost: 'free',
+    how: 'Take the road where you feel the jolts. Drive it with the A/C on, then again with the A/C off. The front defroster can switch the A/C on too, so keep it off.',
+    source: 'practice',
+    onlyWith: ['harsh-pull', 'shudder-low', 'jumps', 'hesitation'],
+    outcomes: [
+      {
+        id: 'gone',
+        name: 'Jolts are gone',
+        effects: [to('ac-low', SOME), to('mount-worn', LITTLE), to('cvt-pressure', -SOME)],
+      },
+      { id: 'same', name: 'No difference', effects: [to('ac-low', -SOME)] },
+    ],
+  },
+  'clutch-look': {
+    name: 'Watch the plate of the A/C compressor',
+    cost: 'free',
+    how: 'Engine on, A/C on, cabin fan on. The compressor is low at the belt side of the engine. Shine a light at the plate in front of its pulley.',
+    careful: 'Keep hands, hair and clothes away from belt and fans. Only look.',
+    source: 'practice',
+    outcomes: [
+      {
+        id: 'still',
+        name: 'Plate stands still',
+        effects: [to('ac-clutch', SOME), to('ac-low', LITTLE)],
+      },
+      { id: 'clicks', name: 'Clicks on and off', effects: [to('ac-low', 4)] },
+      { id: 'turns', name: 'Turns steadily', effects: [to('ac-clutch', 'ruled out')] },
+    ],
+  },
+  'condenser-look': {
+    name: 'Look at the condenser through the grille',
+    cost: 'free',
+    how: 'Engine off. Shine a light through the grille at the flat radiator behind it. Look for leaves, dirt, bent fins and oily spots.',
+    source: 'practice',
+    outcomes: [
+      { id: 'dirty', name: 'Full of dirt', effects: [to('condenser-blocked', 'found')] },
+      { id: 'oily', name: 'Oily spot', effects: [to('ac-low', SOME)] },
+      { id: 'clean', name: 'Clean', effects: [to('condenser-blocked', -SOME)] },
+    ],
+  },
+  'fan-speeds': {
+    name: 'Try every speed of the cabin fan',
+    cost: 'free',
+    how: 'Ignition on. Go through all speeds and hold your hand in front of a vent. If nothing comes, look at fuse 1 in the cabin box.',
+    source: 'blowerRecall',
+    outcomes: [
+      {
+        id: 'none',
+        name: 'Nothing, or only some speeds',
+        effects: [to('blower-dead', 'found')],
+      },
+      {
+        id: 'loud',
+        name: 'Loud, but little air',
+        effects: [to('cabin-filter', SOME), to('blower-dead', 'ruled out')],
+      },
+      { id: 'works', name: 'All speeds work', effects: [to('blower-dead', 'ruled out')] },
+    ],
+  },
+  'filter-look': {
+    name: 'Look at the cabin filter',
+    cost: 'free',
+    how: 'Empty the glove box and let it down. The filter sits behind it in a flat frame. Pull it out and hold it against the light.',
+    source: 'practice',
+    outcomes: [
+      { id: 'dirty', name: 'Grey and full', effects: [to('cabin-filter', 'found')] },
+      { id: 'clean', name: 'Light comes through', effects: [to('cabin-filter', 'ruled out')] },
+    ],
+  },
+  'knob-test': {
+    name: 'Turn the temperature knob slowly',
+    cost: 'free',
+    how: 'Warm engine, fan on. Turn from cold to hot and back, and wait a few seconds each time.',
+    source: 'practice',
+    outcomes: [
+      { id: 'stays', name: 'Always the same', effects: [to('mix-door', 'found')] },
+      { id: 'follows', name: 'Air follows the knob', effects: [to('mix-door', 'ruled out')] },
+    ],
+  },
+  'pump-hum': {
+    name: 'Listen for the fuel pump',
+    cost: 'free',
+    how: 'In a quiet place, switch the ignition on, but do not start. Listen near the rear seat for about two seconds.',
+    source: 'practice',
+    outcomes: [
+      {
+        id: 'silent',
+        name: 'Nothing to hear',
+        effects: [to('pump-fuse', SOME), to('fuel-pump-weak', SOME)],
+      },
+      { id: 'hums', name: 'A short hum', effects: [to('pump-fuse', 'ruled out')] },
+    ],
+  },
+  'fuse-look': {
+    name: 'Look at the fuse of the fuel pump',
+    cost: 'free',
+    how: 'Ignition off. Open the fuse box next to the battery and find the fuel pump on the lid. It should be number 23, with 15 A. Pull it out and look at the metal strip inside.',
+    careful: 'Put in the same number of amps, never more.',
+    source: 'fuseTable',
+    outcomes: [
+      { id: 'blown', name: 'Strip is broken', effects: [to('pump-fuse', 'found')] },
+      { id: 'good', name: 'Strip is whole', effects: [to('pump-fuse', 'ruled out')] },
+    ],
+  },
+  'ground-look': {
+    name: 'Look at the battery clamps and ground bolts',
+    cost: 'free',
+    how: 'Engine off. Look for white or green powder, and try to turn each clamp by hand. Follow the black cable to where it is bolted to the body.',
+    careful:
+      'Never touch both battery poles with one tool. Wash your hands: the powder burns skin.',
+    source: 'practice',
+    outcomes: [
+      {
+        id: 'powder',
+        name: 'Powder, rust, or loose',
+        effects: [to('ground-bad', 4), to('battery-weak', -LITTLE), to('starter-worn', -SOME)],
+      },
+      { id: 'clean', name: 'Clean and tight', effects: [to('ground-bad', -SOME)] },
+    ],
+  },
+  'night-unplug': {
+    name: 'Unplug everything for one night',
+    cost: 'free',
+    how: 'Take out chargers, cameras and code readers. Look through a gap whether the lamps in glove box and trunk go off when closed. Then see if the car starts in the morning.',
+    source: 'practice',
+    outcomes: [
+      { id: 'starts', name: 'Now it starts', effects: [to('battery-drain', 'found')] },
+      { id: 'empty', name: 'Still empty', effects: [to('battery-weak', SOME)] },
+    ],
+  },
+  'headlight-look': {
+    name: 'Look at both headlights against a wall',
+    cost: 'free',
+    how: 'Park close to a wall in the dark. Switch on the low beam, then the high beam.',
+    source: 'practice',
+    outcomes: [
+      { id: 'one', name: 'One is dark', effects: [to('headlight-out', 'found')] },
+      { id: 'both', name: 'Both are bright', effects: [to('headlight-out', 'ruled out')] },
     ],
   },
   'misfire-count': {
@@ -1252,13 +1582,18 @@ export const CHECKS: Record<CheckId, Check> = {
     ],
   },
   'starter-test': {
-    name: 'Test the starter motor',
+    name: 'Test starter and cables',
     cost: 'workshop',
-    how: 'Measure voltage at the starter and the current it takes, with a good battery.',
+    how: 'With a good battery: measure the current of the starter, and the voltage lost in each cable while it turns. More than 0.5 V lost means rust.',
     source: 'practice',
     outcomes: [
-      { id: 'worn', name: 'Worn', effects: [to('starter-worn', 'found')] },
-      { id: 'good', name: 'Good', effects: [to('starter-worn', 'ruled out')] },
+      { id: 'worn', name: 'Starter is worn', effects: [to('starter-worn', 'found')] },
+      { id: 'cable', name: 'A cable loses voltage', effects: [to('ground-bad', 'found')] },
+      {
+        id: 'good',
+        name: 'Both good',
+        effects: [to('starter-worn', 'ruled out'), to('ground-bad', 'ruled out')],
+      },
     ],
   },
   'belt-camera': {
@@ -1353,6 +1688,50 @@ export const CHECKS: Record<CheckId, Check> = {
           to('cv-joint-worn', -4),
         ],
       },
+    ],
+  },
+  'ac-service': {
+    name: 'A/C service with leak search',
+    cost: 'workshop',
+    how: 'A machine takes the refrigerant out, weighs it, and fills in the amount from the label under the hood. Ask how much was missing, and for a leak search at the valves, the pipe joints and inside the vents.',
+    source: 'coldTalk',
+    outcomes: [
+      { id: 'low', name: 'Much was missing', effects: [to('ac-low', 'found')] },
+      { id: 'clutch', name: 'Clutch does not close', effects: [to('ac-clutch', 'found')] },
+      {
+        id: 'high',
+        name: 'High side gets too hot',
+        effects: [to('condenser-blocked', 'found')],
+      },
+      {
+        id: 'good',
+        name: 'All good',
+        effects: [
+          to('ac-low', 'ruled out'),
+          to('ac-clutch', 'ruled out'),
+          to('condenser-blocked', 'ruled out'),
+        ],
+      },
+    ],
+  },
+  'fuel-pressure': {
+    name: 'Measure the fuel pressure under load',
+    cost: 'workshop',
+    how: 'A gauge at the fuel line, first at idle, then while the engine works hard. Good pressure at idle alone proves nothing.',
+    source: 'practice',
+    outcomes: [
+      { id: 'falls', name: 'Falls under load', effects: [to('fuel-pump-weak', 'found')] },
+      { id: 'steady', name: 'Stays steady', effects: [to('fuel-pump-weak', 'ruled out')] },
+    ],
+  },
+  'drain-test': {
+    name: 'Measure the current of the sleeping car',
+    cost: 'workshop',
+    how: 'After about half an hour, a parked car should take less than about 0.05 A. If it takes more, one fuse after the other is pulled until the current drops.',
+    source: 'practice',
+    outcomes: [
+      { id: 'high', name: 'Far more', effects: [to('battery-drain', 'found')] },
+      { id: 'low', name: 'Almost nothing', effects: [to('battery-drain', 'ruled out')] },
     ],
   },
 };

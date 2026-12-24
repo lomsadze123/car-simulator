@@ -400,6 +400,114 @@ describe('steering and suspension demos', () => {
   });
 });
 
+describe('air conditioning demos', () => {
+  const both = (id: FaultId) => [shown(id, false), shown(id, true)] as const;
+  const after = (sim: Sim, seconds: number) => {
+    advance(sim, seconds);
+    return sim;
+  };
+
+  it('low refrigerant: the clutch clicks on and off, and the air is hardly cold', () => {
+    const [good, bad] = both('ac-low').map((sim) => after(sim, 60)) as [Sim, Sim];
+    const [before, beforeBad] = [good.climate.starts, bad.climate.starts];
+    advance(good, 30);
+    advance(bad, 30);
+    expect(good.climate.starts - before).toBeLessThan(2);
+    expect(bad.climate.starts - beforeBad).toBeGreaterThan(3);
+    expect(bad.climate.vent).toBeGreaterThan(good.climate.vent + 6);
+  });
+
+  it('dead clutch: both sides have the same pressure', () => {
+    const [good, bad] = both('ac-clutch').map((sim) => after(sim, 20)) as [Sim, Sim];
+    expect(good.climate.high).toBeGreaterThan(good.climate.low + 5);
+    expect(bad.climate.high).toBeCloseTo(bad.climate.low, 1);
+    expect(bad.climate.fan, 'the A/C is asked for').toBe(true);
+  });
+
+  it('blocked condenser: the pressure climbs until the compressor is switched off', () => {
+    const [good, bad] = both('condenser-blocked');
+    expect(most(good, 90, (s) => s.climate.high)).toBeLessThan(22);
+    expect(most(bad, 90, (s) => s.climate.high)).toBeGreaterThan(26);
+  });
+
+  it('dead blower: no air, so the A/C stays off too', () => {
+    const [good, bad] = both('blower-dead').map((sim) => after(sim, 10)) as [Sim, Sim];
+    expect(good.climate.air).toBeGreaterThan(0.5);
+    expect(bad.climate).toMatchObject({ air: 0, clutch: false });
+  });
+
+  it('blocked cabin filter: much less air', () => {
+    const [good, bad] = both('cabin-filter').map((sim) => after(sim, 5)) as [Sim, Sim];
+    expect(bad.climate.air).toBeLessThan(0.5 * good.climate.air);
+  });
+
+  it('stuck mixing door: hot air although the coil is cold', () => {
+    const [good, bad] = both('mix-door').map((sim) => after(sim, 40)) as [Sim, Sim];
+    expect(good.climate.vent).toBeLessThan(20);
+    expect(bad.climate.vent).toBeGreaterThan(40);
+    expect(bad.climate.evaporator).toBeLessThan(20);
+  });
+});
+
+describe('fuel supply and electrical demos', () => {
+  const both = (id: FaultId) => [shown(id, false), shown(id, true)] as const;
+
+  it('weak fuel pump: little pressure, a slow car and a lean code', () => {
+    const [good, bad] = both('fuel-pump-weak');
+    advance(good, 15);
+    advance(bad, 15);
+    expect(bad.fuel.pressure).toBeLessThan(0.7 * good.fuel.pressure);
+    expect(speedKmh(bad)).toBeLessThan(speedKmh(good) - 8);
+    advance(bad, 40);
+    expect(bad.codes).toEqual(['P0171']);
+  });
+
+  it('blown fuse: turns over well, but never starts', () => {
+    const [good, bad] = both('pump-fuse');
+    expect(most(bad, 2, (s) => s.engine.rpm)).toBeGreaterThan(150);
+    advance(good, 8);
+    advance(bad, 8);
+    expect(good.engine.running).toBe(true);
+    expect(bad.engine.running).toBe(false);
+  });
+
+  it('bad ground cable: a full battery, but the starter gets nothing', () => {
+    const [good, bad] = both('ground-bad');
+    advance(bad, 0.5);
+    expect(bad.electric.lost).toBeGreaterThan(3);
+    expect(bad.engine.battery).toBeGreaterThan(0.95);
+    advance(good, 8);
+    advance(bad, 8);
+    expect(good.engine.running).toBe(true);
+    expect(bad.engine.running).toBe(false);
+  });
+
+  it('battery drain: empty after a night, and full again after the repair', () => {
+    const [good, bad] = both('battery-drain');
+    advance(good, 8);
+    advance(bad, 8);
+    expect(good.engine.running).toBe(true);
+    expect(bad.engine.running).toBe(false);
+    expect(bad.engine.battery).toBeLessThan(0.3);
+    repair(bad, 'battery-drain');
+    startEngine(bad);
+    advance(bad, 8);
+    expect(bad.engine.running).toBe(true);
+  });
+
+  it('dead headlight: the lights are on, and less power is used', () => {
+    const [good, bad] = both('headlight-out');
+    advance(good, 2);
+    advance(bad, 2);
+    expect(good.controls.lights && bad.controls.lights).toBe(true);
+    expect(bad.electric.used).toBeLessThan(good.electric.used - 40);
+  });
+
+  it('switch climate and lights only where they belong', () => {
+    expect(shown('misfire', false).controls).toMatchObject({ ac: false, blower: 0, lights: false });
+  });
+});
+
 describe('runDemo', () => {
   it('starts a new drive, whatever the car was doing', () => {
     const sim = createSim({ ambient: 40 });

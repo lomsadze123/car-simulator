@@ -24,6 +24,16 @@ export interface Fault {
 
 const DRIVING = { warm: true, ambient: 20, selector: 'D', brake: 0 } as const;
 const STEADY = { ...DRIVING, throttle: 0.22 } as const;
+const COOLING = {
+  warm: true,
+  ambient: 35,
+  selector: 'P',
+  brake: 0,
+  throttle: 0,
+  ac: true,
+  blower: 1,
+  warmth: 0,
+} as const;
 const BRAKING = { ...DRIVING, throttle: 0, flows: ['brake'] } as const;
 
 export const FAULTS: Record<FaultId, Fault> = {
@@ -525,6 +535,163 @@ export const FAULTS: Record<FaultId, Fault> = {
       flows: ['power'],
       watch:
         'The belt does not slip and there is no code. Lift off: the shaking stops at once. Pull away with the steering wheel fully turned to hear the clicks.',
+    },
+  },
+  'ac-low': {
+    name: 'Too little refrigerant',
+    part: 'ac-lines',
+    what: 'Most of the gas has leaked out through a small gap. What is left boils away too early.',
+    notice:
+      'The air is hardly cold, and the clutch clicks on and off every few seconds. You may feel each click as a tiny jolt at low engine speed.',
+    demo: {
+      ...COOLING,
+      flows: ['refrigerant'],
+      watch:
+        'The compressor sucks the thick pipe almost empty, a switch turns it off, the pressure comes back, and it starts again.',
+    },
+  },
+  'ac-clutch': {
+    name: 'A/C clutch does not close',
+    part: 'ac-compressor',
+    what: 'The magnet in the pulley gets no current or is burned out.',
+    notice: 'The air is never cold. Everything else works.',
+    demo: {
+      ...COOLING,
+      flows: ['refrigerant'],
+      watch:
+        'The belt turns the pulley, but the copper plate in front of it stands still. Both pressures are the same.',
+    },
+  },
+  'condenser-blocked': {
+    name: 'Blocked condenser',
+    part: 'condenser',
+    what: 'Leaves, insects and dirt between the fins keep the air out, so the heat cannot leave.',
+    notice: 'The A/C is good on the road and bad in slow traffic.',
+    demo: {
+      ...COOLING,
+      ambient: 38,
+      selector: 'D',
+      brake: 0.5,
+      flows: ['refrigerant'],
+      watch:
+        'The high pressure climbs until the compressor is switched off to protect it. Drive for a minute: the wind helps, and it gets better.',
+    },
+  },
+  'blower-dead': {
+    name: 'Cabin fan does not run',
+    part: 'blower',
+    what: 'The motor, its power transistor or its fuse has failed.',
+    notice: 'No air from the vents, neither cold nor hot. Windows get foggy.',
+    demo: {
+      ...COOLING,
+      flows: ['cabin-air'],
+      watch:
+        'The A/C button is on, but the compressor waits: without air, the cold coil would turn into a block of ice.',
+    },
+  },
+  'cabin-filter': {
+    name: 'Blocked cabin filter',
+    part: 'cabin-filter',
+    what: 'Years of dust and leaves fill the folds of the paper.',
+    notice: 'Weak air although the fan is loud, a musty smell, foggy windows.',
+    demo: {
+      ...COOLING,
+      flows: ['cabin-air'],
+      watch:
+        'The fan works as hard as before, but less than half of the air gets through. The air is cold, only much too little.',
+    },
+  },
+  'mix-door': {
+    name: 'Mixing door stuck on hot',
+    part: 'climate-box',
+    what: 'The small motor of the door, or its plastic gear, is broken. All air goes through the heater.',
+    notice: 'Hot air although you select cold. Sometimes a clicking behind the dashboard.',
+    demo: {
+      ...COOLING,
+      flows: ['cabin-air'],
+      watch:
+        'The A/C makes the air cold first, and then the heater warms it up again. All that work is wasted.',
+    },
+  },
+  'fuel-pump-weak': {
+    name: 'Weak fuel pump',
+    part: 'fuel-pump',
+    what: 'The pump is worn or its strainer is blocked. It is enough for idling, but not for full power.',
+    notice: 'The car hesitates and pulls weakly when you ask for power. It idles normally.',
+    code: 'P0171',
+    demo: {
+      ...DRIVING,
+      throttle: 0.75,
+      flows: ['fuel'],
+      watch:
+        'The more the engine drinks, the lower the fuel pressure falls. Each injector sprays too little, and the mixture gets too thin to push well.',
+    },
+  },
+  'pump-fuse': {
+    name: 'Fuse of the fuel pump is blown',
+    part: 'engine-fuses',
+    what: 'A small strip of metal has melted, so the pump gets no current.',
+    notice: 'The starter turns the engine quickly, but it never runs. No hum from the back.',
+    demo: {
+      ...DRIVING,
+      warm: false,
+      selector: 'P',
+      throttle: 0,
+      starting: true,
+      flows: ['current', 'fuel'],
+      watch:
+        'Battery and starter are fine. Nothing goes to the pump, so there is spark and air, but no fuel.',
+    },
+  },
+  'ground-bad': {
+    name: 'Rusty ground cable',
+    part: 'main-cables',
+    what: 'Rust between the cable and the metal of the car lets little current through.',
+    notice:
+      'Slow cranking or only a click, although the battery is good. Lights get dim when much is on.',
+    demo: {
+      ...DRIVING,
+      warm: false,
+      selector: 'P',
+      throttle: 0,
+      starting: true,
+      lights: true,
+      flows: ['current'],
+      watch:
+        'The battery is full, and its voltage hardly drops. The missing volts are lost at the rusty bolt, not in the starter.',
+    },
+  },
+  'battery-drain': {
+    name: 'Something empties the battery at night',
+    part: 'cabin-fuses',
+    what: 'A lamp, a charger or a stuck relay stays on while the car is parked.',
+    notice:
+      'The car does not start in the morning. After a jump start and a long drive, all is well until the next night.',
+    demo: {
+      ...DRIVING,
+      warm: false,
+      selector: 'P',
+      throttle: 0,
+      slept: true,
+      starting: true,
+      flows: ['current'],
+      watch:
+        'Battery, alternator and starter are all good. There is simply nothing left in the battery after a night of standing.',
+    },
+  },
+  'headlight-out': {
+    name: 'Left headlight is dark',
+    part: 'lights',
+    what: 'The thin wire in the bulb has burned through. Its fuse can blow too.',
+    notice: 'One side of the road stays dark. Other drivers may take you for a motorcycle.',
+    demo: {
+      ...DRIVING,
+      selector: 'P',
+      throttle: 0,
+      lights: true,
+      flows: [],
+      watch:
+        'The right one has its own fuse and stays on. If a new bulb stays dark too, look at fuse 18.',
     },
   },
 };

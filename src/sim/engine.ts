@@ -1,7 +1,9 @@
+import { batteryStrength } from './electric';
 import type { Faults } from './faults';
+import { pushLeft } from './fuel';
 import { firingCylinder } from './kinematics';
-import { approach, clamp, curve, lerp } from './math';
-import { DT, ENGINE, RPM_TO_RAD } from './params';
+import { approach, clamp, curve } from './math';
+import { DT, ENGINE, FUEL, RPM_TO_RAD } from './params';
 import type { Sim } from './state';
 
 /** The cylinder that the misfire fault affects. */
@@ -36,20 +38,18 @@ export const idleTarget = (coolant: number) =>
     coolant,
   );
 
+/** Extra opening of the throttle at idle per Nm that the compressor takes. */
+const IDLE_HELP = 0.0006;
+
 /** The first half of the pedal opens the flap only a little, which makes gentle driving easy. */
 export const throttleOpening = (pedal: number) => pedal ** 2.2;
-
-const batteryStrength = (sim: Sim) =>
-  (1 - 0.55 * sim.faults['battery-weak']) *
-  (0.3 + 0.7 * sim.engine.battery) *
-  clamp(0.85 + sim.heat.oil * 0.0075, 0.7, 1);
 
 /**
  * Works out the torque at the crankshaft for this step. The driveline turns torque into speed,
  * because everything connected to the engine has a say in that.
  */
 export function stepEngine(sim: Sim): void {
-  const { engine, controls, heat, faults } = sim;
+  const { engine, heat, faults } = sim;
   const { rpm } = engine;
   engine.angle = (engine.angle + rpm * 6 * DT) % 720;
   const drag = friction(rpm, heat.oil) * (1 + RUBBING * faults['oil-low']);
@@ -64,7 +64,6 @@ export function stepEngine(sim: Sim): void {
 
   engine.airFlow = (ENGINE.displacementLitres * 1.18 * rpm * engine.charge) / 120 || 0;
   stepOil(sim);
-  stepBattery(sim, controls.ignition);
 }
 
 function crank(sim: Sim, drag: number): void {
@@ -75,6 +74,7 @@ function crank(sim: Sim, drag: number): void {
   const pull =
     ENGINE.starterTorque *
     (1 - 0.6 * faults['starter-worn']) *
+    (1 - 0.65 * faults['ground-bad']) *
     batteryStrength(sim) *
     (1 - engine.rpm / ENGINE.starterFreeRpm);
   // 25 Nm: average effort of squeezing air in the cylinders.
@@ -82,7 +82,8 @@ function crank(sim: Sim, drag: number): void {
   engine.torque = engine.rpm > 1 || pull > load ? pull - load : 0;
 
   const needed = heat.coolant > 60 ? 0.6 : clamp(1.1 - heat.coolant * 0.02, 0.8, 1.6);
-  if (engine.crankTime > needed && engine.rpm > ENGINE.catchRpm) {
+  const fuelReady = sim.fuel.pressure > 0.3 * FUEL.pressure;
+  if (engine.crankTime > needed && engine.rpm > ENGINE.catchRpm && fuelReady) {
     engine.cranking = false;
     engine.running = true;
     engine.idleArea = 0.03;
@@ -105,9 +106,11 @@ function run(sim: Sim, drag: number): void {
   }
 
   const pedal = controls.throttle;
-  const error = idleTarget(heat.coolant) - rpm;
+  // The compressor of the A/C is a load that the computer knows about before it comes.
+  const compressor = sim.climate.load;
+  const error = idleTarget(heat.coolant) + (sim.climate.clutch ? 80 : 0) - rpm;
   if (pedal === 0) engine.idleArea = clamp(engine.idleArea + error * 1.5e-5 * DT, 0.004, 0.09);
-  const idle = clamp(engine.idleArea + error * 3e-5, 0.002, 0.12);
+  const idle = clamp(engine.idleArea + error * 3e-5 + compressor * IDLE_HELP, 0.002, 0.12);
   engine.torqueCut = Math.max(0, engine.torqueCut - DT);
   const allowed = engine.torqueCut > 0 ? 0.05 : 1;
   const leak = ENGINE.leakArea * sim.faults['intake-leak'];
@@ -123,7 +126,9 @@ function run(sim: Sim, drag: number): void {
 
   let burn = engine.fuelCut
     ? 0
-    : engine.charge * (curve(ENGINE.torqueCurve, rpm) + friction(rpm, 90));
+    : engine.charge *
+      (curve(ENGINE.torqueCurve, rpm) + friction(rpm, 90)) *
+      pushLeft(sim.fuel.missing);
   const cylinder = firingCylinder(engine.angle);
   const wasCylinder = firingCylinder(engine.angle - rpm * 6 * DT);
   if (cylinder === MISSING_CYLINDER && sim.faults.misfire > 0 && !engine.fuelCut) {
@@ -132,7 +137,7 @@ function run(sim: Sim, drag: number): void {
   }
   engine.burnPower = burn * rpm * RPM_TO_RAD;
   // Pulling air past a closed throttle costs effort too.
-  engine.torque = burn - drag - 12 * (1 - engine.charge);
+  engine.torque = burn - drag - 12 * (1 - engine.charge) - compressor;
 }
 
 /** Faster turning and thicker oil raise the pressure, until a valve opens. */
@@ -143,27 +148,4 @@ function stepOil({ engine, heat, faults }: Sim): void {
   );
   const target = full * (1 - PUMPS_AIR * faults['oil-low']);
   engine.oilPressure = approach(engine.oilPressure, target, 0.4, DT);
-}
-
-/** The alternator feeds the car and fills the battery. Without it, the battery does all the work. */
-function stepBattery(sim: Sim, ignition: boolean): void {
-  const { engine, faults } = sim;
-  const charging = 1 - faults['alternator-weak'];
-  if (engine.running) {
-    const change = charging - (1 - charging) * 2;
-    engine.battery = clamp(engine.battery + (change * DT) / (2 * ENGINE.batterySeconds), 0, 1);
-    if (engine.battery === 0) {
-      // No spark and no fuel pump without electricity.
-      engine.running = false;
-      engine.stalled = true;
-    }
-  }
-  const rest = 12.6 - 0.6 * faults['battery-weak'] - 1.8 * (1 - engine.battery);
-  // A worn starter takes little current, so the voltage hardly drops.
-  const cranking = lerp(7 + 3.6 * batteryStrength(sim), rest - 0.8, faults['starter-worn']);
-  const running = lerp(rest - 0.3, 14.2, charging);
-  let target = ignition ? rest - 0.3 : rest;
-  if (engine.cranking) target = cranking;
-  else if (engine.running) target = running;
-  engine.volts = approach(engine.volts, target, engine.cranking ? 0.05 : 0.6, DT);
 }

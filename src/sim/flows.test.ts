@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FAULTS } from '../data/faults';
+import { startEngine } from './controls';
 import { runDemo } from './demo';
 import type { FaultId } from './faults';
 import { flowNote, flowRates } from './flows';
@@ -179,6 +180,12 @@ describe('flows of a broken car', () => {
     expect(flowNote('fuel', snapshot(sim))).toMatch(/too little fuel/i);
   });
 
+  it('say that a weak pump gives too little fuel', () => {
+    const sim = demo('fuel-pump-weak', 8);
+    expect(flowNote('fuel', snapshot(sim))).toMatch(/pressure/i);
+    expect(rates(sim).fuel).toBeLessThan(rates(sim).air);
+  });
+
   it('push little oil when the pan is almost empty', () => {
     const sim = demo('oil-low');
     expect(rates(sim).oil).toBeLessThan(rates(running()).oil * 0.6);
@@ -203,5 +210,79 @@ describe('flows of a broken car', () => {
 
   it('say that the converter clutch slips', () => {
     expect(flowNote('power', snapshot(demo('converter-shudder', 15)))).toMatch(/lock-up clutch/i);
+  });
+});
+
+describe('refrigerant and cabin air', () => {
+  const cooling = (faults: FaultId[] = []) => {
+    const sim = running({ ambient: 35, faults });
+    Object.assign(sim.controls, { ac: true, blower: 1, warmth: 0 });
+    advance(sim, 30);
+    return sim;
+  };
+
+  it('move only while compressor and fan run', () => {
+    expect(rates(running())).toMatchObject({ refrigerant: 0, cabinAir: 0 });
+    const sim = cooling();
+    expect(rates(sim).refrigerant).toBeGreaterThan(0.3);
+    expect(rates(sim).cabinAir).toBeGreaterThan(0.5);
+  });
+
+  it('say what is wrong', () => {
+    const note = (id: 'refrigerant' | 'cabin-air', fault: FaultId) =>
+      flowNote(id, snapshot(cooling([fault])));
+    expect(note('refrigerant', 'ac-clutch')).toMatch(/clutch/i);
+    expect(note('refrigerant', 'ac-low')).toMatch(/too little/i);
+    expect(note('refrigerant', 'blower-dead')).toMatch(/fan/i);
+    expect(note('cabin-air', 'blower-dead')).toMatch(/dead/i);
+    expect(note('cabin-air', 'cabin-filter')).toMatch(/filter/i);
+    expect(note('cabin-air', 'mix-door')).toMatch(/door/i);
+  });
+});
+
+describe('electricity', () => {
+  it('comes from the battery until the alternator turns', () => {
+    const sim = createSim();
+    expect(rates(sim)).toMatchObject({ made: 0, battery: 0, used: 0 });
+    sim.controls.ignition = true;
+    advance(sim, 1);
+    expect(rates(sim).battery).toBeGreaterThan(0);
+    expect(rates(sim).made).toBe(0);
+    const on = running();
+    expect(rates(on).made).toBeGreaterThan(0);
+    expect(rates(on).battery, 'it is being filled').toBeLessThan(0);
+  });
+
+  it('goes to the starter in a big rush', () => {
+    const sim = createSim();
+    startEngine(sim);
+    advance(sim, 0.3);
+    expect(rates(sim).starter).toBeGreaterThan(0.8);
+    expect(rates(sim).battery).toBeGreaterThan(0.8);
+    expect(flowNote('current', snapshot(sim))).toMatch(/starter/i);
+  });
+
+  it('is stopped by a blown fuse, and by rust', () => {
+    const sim = createSim();
+    sim.faults['pump-fuse'] = 1;
+    startEngine(sim);
+    advance(sim, 0.3);
+    expect(rates(sim).fuelPump).toBe(0);
+    expect(flowNote('current', snapshot(sim))).toMatch(/fuse/i);
+    const rusty = createSim();
+    rusty.faults['ground-bad'] = 1;
+    startEngine(rusty);
+    advance(rusty, 0.3);
+    expect(rates(rusty).starter).toBeLessThan(0.6);
+    expect(flowNote('current', snapshot(rusty))).toMatch(/rust/i);
+  });
+
+  it('feeds the lights and the cabin fan when they are on', () => {
+    const sim = running();
+    expect(rates(sim)).toMatchObject({ lamps: 0, blower: 0 });
+    Object.assign(sim.controls, { lights: true, blower: 1 });
+    advance(sim, 3);
+    expect(rates(sim).lamps).toBeGreaterThan(0.2);
+    expect(rates(sim).blower).toBeGreaterThan(0.2);
   });
 });

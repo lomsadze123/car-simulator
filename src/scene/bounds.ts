@@ -45,6 +45,14 @@ const BEST_SIDE: Partial<Record<PartId, Vec3>> = {
   // From below, between the front left wheel and the radiator.
   'cvt-hoses': [0.42, -0.4, -0.8],
   tailgate: [-0.8, 0.3, 0.5],
+  // From the front right corner: clutch plate, pulley, and the window in the case.
+  'ac-compressor': [0.62, 0.42, 0.66],
+  condenser: [0.8, 0.35, 0.45],
+  'ac-lines': [0.55, 0.5, 0.6],
+  'main-cables': [0.8, 0.55, -0.1],
+  'engine-fuses': [0.45, 0.85, -0.1],
+  'engine-computer': [0.35, 0.75, 0.55],
+  'fuel-pump': [0.45, 0.4, 0.75],
   'steering-rack': [-0.45, 0.62, -0.5],
   'steering-column': [-0.35, 0.3, 0.75],
   // The floor of the cabin is not in the way from the front.
@@ -68,7 +76,7 @@ const SOLID_SIDE: Partial<Record<PartId, Vec3>> = {
   'drive-belt': [0.22, 0.95, 0.16],
   'water-pump': [0.22, 0.95, 0.16],
   alternator: [0.22, 0.95, 0.1],
-  'cooling-fan': [-0.35, 0.9, 0.2],
+  'cooling-fan': [-0.08, 0.98, 0.05],
   'cvt-hoses': [0.35, -0.9, -0.12],
 };
 
@@ -79,6 +87,11 @@ const CABIN_SPOTS: Partial<Record<PartId, Vec3>> = {
   shifter: [-0.42, 1.2, -0.06],
   'parking-brake': [-0.32, 1.16, -0.1],
   pedals: [0.31, 0.7, -0.31],
+  // Between the front seats, through the dashboard.
+  'climate-box': [-0.22, 1.0, 0.06],
+  blower: [0.05, 0.98, 0.3],
+  'cabin-filter': [0.12, 0.95, 0.02],
+  'cabin-fuses': [0.2, 0.95, -0.4],
   // From the dashboard, looking back.
   seats: [0.7, 1.32, 0],
 };
@@ -87,6 +100,8 @@ const CABIN_SPOTS: Partial<Record<PartId, Vec3>> = {
 const WHOLE_CAR: Partial<Record<PartId, Vec3>> = {
   // The wheel faults are at the front left wheel.
   wheels: [4, 1.3, -3.6],
+  // Both headlights at once, the left one nearer.
+  lights: [5.1, 1.2, -0.75],
 };
 
 /** The same at the left and the right wheel, so one of them is enough. */

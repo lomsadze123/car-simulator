@@ -166,3 +166,52 @@ describe('partReadings', () => {
     expect([...said]).toEqual(['Slipping']);
   });
 });
+
+describe('climate and electrical readings', () => {
+  const cooling = (faults: Parameters<typeof running>[0] = {}) => {
+    const sim = running({ ambient: 35, ...faults });
+    Object.assign(sim.controls, { ac: true, blower: 1, warmth: 0 });
+    advance(sim, 30);
+    return sim;
+  };
+
+  it('show the two pressures and temperatures of the refrigerant', () => {
+    const sim = cooling();
+    expect(read('ac-compressor', sim)).toMatchObject({ Clutch: 'Closed' });
+    const { 'Pressure in': low, 'Pressure out': high } = read('ac-compressor', sim);
+    expect(parseFloat(high!)).toBeGreaterThan(2 * parseFloat(low!));
+    expect(parseFloat(read('condenser', sim)['Turns liquid at']!)).toBeGreaterThan(40);
+    expect(parseFloat(read('climate-box', sim)['Air to the vents']!)).toBeLessThan(25);
+  });
+
+  it('say why the compressor rests', () => {
+    expect(read('ac-compressor', running())).toMatchObject({ Clutch: 'Open' });
+    expect(read('ac-compressor', cooling({ faults: ['ac-clutch'] }))).toMatchObject({
+      Clutch: 'Open, but it should close',
+    });
+  });
+
+  it('show pump and pressure of the fuel', () => {
+    expect(read('fuel-pump')).toMatchObject({ Pump: 'Running' });
+    expect(read('fuel-pump', createSim())).toMatchObject({ Pump: 'Off', Pressure: '0.0 bar' });
+  });
+
+  it('count what is used and what the alternator makes', () => {
+    const used = (sim: Parameters<typeof snapshot>[0]) =>
+      parseInt(read('engine-fuses', sim)['Used now']!.replace(',', ''));
+    expect(used(cooling())).toBeGreaterThan(used(running()) + 300);
+    expect(read('engine-fuses', running({ faults: ['pump-fuse'] }))).toMatchObject({
+      'Fuse of the fuel pump': 'Blown',
+    });
+    expect(read('main-cables', running({ faults: ['ground-bad'] }))['Lost in the cables']).toMatch(
+      /V$/,
+    );
+  });
+
+  it('say which headlight is dark', () => {
+    const sim = running({ faults: ['headlight-out'] });
+    expect(read('lights', sim)).toMatchObject({ Headlights: 'Off' });
+    sim.controls.lights = true;
+    expect(read('lights', sim)).toMatchObject({ Headlights: 'Left one is dark' });
+  });
+});

@@ -13,7 +13,14 @@ import {
   Vector3,
   type BufferGeometry,
 } from 'three';
-import { CLEANED, FLOWS, HOT_COOLANT, type Flow } from '../../data/flows';
+import {
+  CLEANED,
+  FLOWS,
+  HIGH_PRESSURE,
+  HOT_COOLANT,
+  LOW_PRESSURE,
+  type Flow,
+} from '../../data/flows';
 import { MISSING_CYLINDER } from '../../sim/engine';
 import { flowRates, type FlowId, type FlowRates } from '../../sim/flows';
 import { clamp } from '../../sim/math';
@@ -36,6 +43,9 @@ const SPACING: Record<FlowId, number> = {
   oil: 0.04,
   power: 0.07,
   brake: 0.045,
+  refrigerant: 0.04,
+  'cabin-air': 0.04,
+  current: 0.05,
 };
 /** Markers grow from nothing over this distance at both ends of a lane, m. */
 const FADE = 0.03;
@@ -47,8 +57,9 @@ const MARKERS: Record<'gas' | 'liquid' | 'power', BufferGeometry> = {
   liquid: new SphereGeometry(0.0065, 12, 8).scale(1, 1.6, 1),
   power: new ConeGeometry(0.0115, 0.034, 16),
 };
+const GASES: readonly FlowId[] = ['air', 'exhaust', 'cabin-air', 'current'];
 const markerOf = (flow: FlowId) =>
-  flow === 'power' ? 'power' : flow === 'air' || flow === 'exhaust' ? 'gas' : 'liquid';
+  flow === 'power' ? 'power' : GASES.includes(flow) ? 'gas' : 'liquid';
 
 const UP = new Vector3(0, 1, 0);
 const ENGINE_BAY = new Vector3(1.4, 0.5, 0);
@@ -100,10 +111,15 @@ const colors = {
   cleaned: new Color(CLEANED),
   hot: new Color(HOT_COOLANT),
   lost: new Color('#b3141f'),
+  high: new Color(HIGH_PRESSURE),
+  low: new Color(LOW_PRESSURE),
 };
 
 /** Coolant colour by temperature. */
 const warmth = (celsius: number) => clamp((celsius - 20) / 70, 0, 1);
+
+/** Air for the cabin, from a cold day to a hot heater. */
+const warmAir = (celsius: number) => clamp((celsius - 8) / 45, 0, 1);
 
 function paint(out: Color, own: Color, track: Track, index: number, t: number, state: State) {
   const { live, rates } = state;
@@ -134,6 +150,16 @@ function paint(out: Color, own: Color, track: Track, index: number, t: number, s
         colors.hot,
         warmth(MathUtils.lerp(atRadiator, cooled, t)),
       );
+    case 'high-pressure':
+      return out.copy(colors.high);
+    case 'low-pressure':
+      return out.copy(colors.low);
+    case 'air-outside':
+      return out.lerpColors(own, colors.hot, warmAir(live.ambient));
+    case 'air-cooled':
+      return out.lerpColors(own, colors.hot, warmAir(live.climate.evaporator));
+    case 'air-vent':
+      return out.lerpColors(own, colors.hot, warmAir(live.climate.vent));
     case 'coolant-back':
       return out.lerpColors(colors.coolant, colors.hot, warmth(cooled));
   }

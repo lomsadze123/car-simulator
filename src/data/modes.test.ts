@@ -129,3 +129,26 @@ describe('steering and suspension parts', () => {
     }
   });
 });
+
+describe('air conditioning and electrical parts', () => {
+  it('need X-ray, because dashboard and bumper hide them', () => {
+    for (const id of ['climate-box', 'blower', 'cabin-filter', 'cabin-fuses'] as const) {
+      expect(modeForPart(id, 'solid'), id).toBe('xray');
+      expect(modeForPart(id, 'cut'), id).toBe('xray');
+    }
+    expect(modeForPart('condenser', 'solid')).toBe('xray');
+    expect(modeForPart('engine-fuses', 'solid')).toBe('solid');
+  });
+
+  it('show the whole loop of the refrigerant together', () => {
+    for (const id of ['condenser', 'ac-lines', 'climate-box'] as const) {
+      expect(staysClear(id, 'ac-compressor'), id).toBe(true);
+    }
+  });
+
+  it('show both ends of the thick cables', () => {
+    for (const id of ['battery', 'starter', 'alternator', 'engine-fuses'] as const) {
+      expect(staysClear(id, 'main-cables'), id).toBe(true);
+    }
+  });
+});

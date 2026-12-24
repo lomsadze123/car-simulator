@@ -71,6 +71,44 @@ export const PIECES = {
     bar: { color: '#5b86a0', name: 'Bar', text: 'twists when left and right differ' },
     link: { color: '#c07a48', name: 'Links', text: 'join the bar to the wheels' },
   },
+  'ac-compressor': {
+    pulley: { color: '#5b86a0', name: 'Pulley', text: 'always turns with the belt' },
+    clutch: { color: '#c07a48', name: 'Clutch plate', text: 'turns only when the A/C works' },
+    scroll: { color: '#eef1f0', name: 'Spirals', text: 'press the gas together' },
+    case: { color: '#5f9a7c', name: 'Case', text: 'bolted to the engine' },
+  },
+  condenser: {
+    core: { color: '#5b86a0', name: 'Cooling core', text: 'hot gas turns liquid here' },
+    drier: { color: '#5f9a7c', name: 'Drier', text: 'takes water out of the refrigerant' },
+    sensor: { color: '#eef1f0', name: 'Pressure sensor', text: 'stops the compressor in time' },
+  },
+  'ac-lines': {
+    hot: { color: '#c07a48', name: 'Hot gas', text: 'compressor to condenser' },
+    liquid: { color: '#5f9a7c', name: 'Thin liquid pipe', text: 'condenser to valve' },
+    cold: { color: '#5b86a0', name: 'Thick cold pipe', text: 'back to the compressor' },
+    valve: { color: '#eef1f0', name: 'Expansion valve', text: 'here it gets ice cold' },
+  },
+  'climate-box': {
+    cold: { color: '#5b86a0', name: 'Evaporator', text: 'the cold coil, all air goes through' },
+    heater: { color: '#c07a48', name: 'Heater', text: 'hot coolant from the engine' },
+    door: { color: '#eef1f0', name: 'Mixing door', text: 'moved by the temperature knob' },
+    box: { color: '#5f9a7c', name: 'Box and ducts', text: 'lead the air to the vents' },
+  },
+  blower: {
+    wheel: { color: '#c07a48', name: 'Fan wheel', text: 'throws the air outward' },
+    motor: { color: '#5f9a7c', name: 'Motor', text: 'turns the wheel from below' },
+    transistor: { color: '#eef1f0', name: 'Power transistor', text: 'sets the speed' },
+    housing: { color: '#5b86a0', name: 'Housing', text: 'collects the air' },
+  },
+  'main-cables': {
+    plus: { color: '#b85c3c', name: 'Plus cables', text: 'from battery and alternator' },
+    ground: { color: '#39454a', name: 'Ground cables', text: 'the way back to the battery' },
+  },
+  'fuel-pump': {
+    motor: { color: '#c07a48', name: 'Pump', text: 'an electric motor inside the fuel' },
+    strainer: { color: '#eef1f0', name: 'Strainer', text: 'keeps dirt out' },
+    holder: { color: '#5b86a0', name: 'Holder', text: 'hangs from the lid of the tank' },
+  },
   'wheel-hubs': {
     hub: { color: '#c07a48', name: 'Hub', text: 'turns with the wheel' },
     bearing: { color: '#eef1f0', name: 'Bearing', text: 'steel balls between hub and carrier' },

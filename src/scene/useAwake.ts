@@ -11,7 +11,9 @@ const SETTLE_MS = 3000;
 /** Things you can change while the car stands still, and see on it. */
 const visible = (live: Live) => {
   const { ignition, selector, brake, throttle, parkingBrake, steer, bumpy, faults } = live;
-  return JSON.stringify([ignition, selector, brake, throttle, parkingBrake, steer, bumpy, faults]);
+  const { lights, warmth, ac, blower } = live;
+  const shown = [ignition, selector, brake, throttle, parkingBrake, steer, bumpy, faults];
+  return JSON.stringify([...shown, lights, warmth, ac, blower]);
 };
 
 /** False when nothing in the picture moves. Then drawing can pause, which saves the battery. */

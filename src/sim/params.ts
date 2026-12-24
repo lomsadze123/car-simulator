@@ -39,8 +39,95 @@ export const ENGINE = {
   idleOilPressure: 1.1,
   maxOilPressure: 4.5,
   oilLight: 0.3,
-  /** An engine without charging runs this long here. A real one lasts longer. */
-  batterySeconds: 150,
+} as const;
+
+/** Fuel rail. The pressure is typical for this kind of engine and not confirmed for this car. */
+export const FUEL = {
+  /** bar */
+  pressure: 3.2,
+  /** The pump runs this long when the ignition comes on, s. */
+  primes: 2,
+  /** What the engine drinks at full power, g/s. */
+  fullFlow: 7.5,
+  /** Share of the pressure a worn pump loses always, and at full flow on top of that. */
+  weakAlways: 0.16,
+  weakFlow: 0.62,
+  /** The computer can make up for this much missing fuel. */
+  corrects: 0.15,
+} as const;
+
+/** Electric power in W. All of it is typical, not measured on this car. */
+export const ELECTRIC = {
+  uses: {
+    ignition: 60,
+    engine: 210,
+    fuelPump: 80,
+    fan: 200,
+    condenserFan: 150,
+    clutch: 45,
+    blower: 230,
+    lights: 150,
+    /** One of the two, part of the lights. */
+    lowBeam: 55,
+    brakeLights: 40,
+  },
+  alternator: [
+    [0, 0],
+    [500, 1000],
+    [700, 1250],
+    [2000, 1600],
+    [4000, 1800],
+  ] as readonly (readonly [number, number])[],
+  /** What goes into the battery on top. */
+  charging: 175,
+  /**
+   * Energy in the battery, J. A real one has about 45 times more: here the car runs for two and
+   * a half minutes without charging, so that you can watch it.
+   */
+  battery: 350 * 150,
+  starter: 1800,
+  /** Voltage lost in the main cables at the current of the starter, good and corroded, V. */
+  cableLoss: 0.2,
+  rustLoss: 4.5,
+  /** Share of the battery that a small steady use takes overnight. */
+  overnight: 0.8,
+} as const;
+
+/** Tuned so that the A/C behaves believably. Pressures are typical for R-134a. */
+export const CLIMATE = {
+  /** Heat the air of the fan at full speed carries, W per degree. */
+  airflow: 130,
+  /** Drying the air takes extra work. */
+  damp: 1.3,
+  /** Share of the temperature difference that coil and heater close while the air passes. */
+  coilReach: 0.85,
+  heaterReach: 0.75,
+  recirculated: 0.5,
+  /** Heat the compressor can move at 1800 rpm, W. */
+  capacity: 6500,
+  /** It feels like this much extra drag at most, Nm. */
+  mostLoad: 25,
+  coilHeat: 4000,
+  cabinHeat: 60_000,
+  /** Heat through roof, glass and doors, W per degree. */
+  body: 45,
+  /** The compressor pauses when the coil is this cold, °C, and starts again there. */
+  pauses: 2.5,
+  resumes: 5,
+  /** Below this outside temperature the A/C stays off, °C. */
+  coldest: 3,
+  /** Pressure limits that switch the compressor off, and on again, bar. */
+  highest: 28,
+  highAgain: 20,
+  /** Above this, something keeps the heat in. */
+  warns: 22,
+  lowest: 1.7,
+  lowAgain: 3.1,
+  bursting: 32,
+  leaked: 0.65,
+  filterBlocks: 0.65,
+  dirtBlocks: 0.8,
+  airInHeater: 0.85,
 } as const;
 
 export const VEHICLE = {

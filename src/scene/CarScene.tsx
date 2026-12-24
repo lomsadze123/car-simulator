@@ -7,7 +7,9 @@ import { Cabin } from './cabin/Cabin';
 import { CameraRig } from './CameraRig';
 import { Brakes } from './brakes/BrakeParts';
 import { Chassis } from './chassis/Chassis';
+import { Climate } from './climate/ClimateParts';
 import { Cvt } from './cvt/CvtParts';
+import { Electric } from './electric/ElectricParts';
 import { Engine } from './engine/Engine';
 import { Flows } from './flows/Flows';
 import { TagPlacer } from './service/TagPlacer';
@@ -106,6 +108,8 @@ export default function CarScene() {
         <Suspension />
         <Steering />
         <Brakes />
+        <Climate />
+        <Electric />
         <Cabin />
         <Flows />
       </Riding>

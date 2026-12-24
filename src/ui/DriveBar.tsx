@@ -122,6 +122,41 @@ function Controls() {
       <button type="button" className="quiet" aria-pressed={live.bumpy} onClick={act.toggleBumpy}>
         Bumpy road
       </button>
+    </div>
+  );
+}
+
+function warmthText(warmth: number): string {
+  if (warmth === 0) return 'Cold';
+  return warmth === 1 ? 'Hot' : `${Math.round(warmth * 100)}% hot`;
+}
+
+function ClimateAndLights() {
+  const { live, ...act } = useDrive();
+  const { cabin, vent, air } = live.climate;
+  const degrees = (value: number) => `${Math.round(value)} °C`;
+  return (
+    <div className="controls" role="group" aria-label="Climate and lights">
+      <button type="button" className="quiet" aria-pressed={live.lights} onClick={act.toggleLights}>
+        Lights
+      </button>
+      <button type="button" className="quiet" aria-pressed={live.ac} onClick={act.toggleAc}>
+        A/C
+      </button>
+      <Slider
+        label="Cabin fan"
+        text={live.blower === 0 ? 'Off' : `${live.blower * 4} of 4`}
+        {...{ min: 0, max: 1, step: 0.25, value: live.blower, onChange: act.setBlower }}
+      />
+      <Slider
+        label="Heat"
+        text={warmthText(live.warmth)}
+        {...{ min: 0, max: 1, step: 0.05, value: live.warmth, onChange: act.setWarmth }}
+      />
+      <p className="readout">
+        Inside {degrees(cabin)}
+        {air > 0.01 && `, vents ${degrees(vent)}`}
+      </p>
       <Slider
         label="Outside"
         text={`${live.ambient} °C`}
@@ -144,6 +179,7 @@ export function DriveBar() {
       <Status />
       <Gauges />
       <Controls />
+      <ClimateAndLights />
       {narrow && <FlowNotes />}
     </section>
   );

@@ -69,6 +69,18 @@ export const SOURCES = {
     title: 'Mitsubishi bulletin TSB-14-37-003 on power steering, written for 2011 to 2014 cars',
     url: 'https://static.nhtsa.gov/odi/tsbs/2014/SB-10056302-8220.pdf',
   },
+  fuseTable: {
+    title: 'Fuse table for the ASX and Outlander Sport on car-box.info. Compare it with your lid',
+    url: 'https://car-box.info/mitsubishi/asx/2010-2021.html',
+  },
+  blowerRecall: {
+    title: 'Safety recall SR-15-003 for 2011 cars, with a drawing of the cabin fan',
+    url: 'https://static.nhtsa.gov/odi/rcl/2015/RCRIT-15V233-9302.pdf',
+  },
+  coldTalk: {
+    title: 'Mitsubishi Tech Talk, June 2014: A/C that does not blow cold, 2013 and 2014 cars',
+    url: 'https://static.nhtsa.gov/odi/tsbs/2014/MC-10170653-0001.pdf',
+  },
   edmunds: {
     title: 'Edmunds 2015 Outlander Sport specs',
     url: 'https://www.edmunds.com/mitsubishi/outlander-sport/2015/features-specs',
@@ -91,6 +103,9 @@ export const SOURCES = {
   },
   brakeListings: {
     title: 'Brake disc listings for this model, not confirmed for this car',
+  },
+  compressorListing: {
+    title: 'Compressor listing for the ASX from 2010, not confirmed for this car',
   },
   estimate: { title: 'Estimate, not confirmed for this car' },
 } as const satisfies Record<string, Source>;

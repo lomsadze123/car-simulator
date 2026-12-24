@@ -6,6 +6,7 @@ import type { PartId } from '../../data/parts';
 import type { Vec3 } from '../../data/views';
 import { MISSING_CYLINDER } from '../../sim/engine';
 import { motion } from '../../store/motion';
+import { Compressor } from '../climate/Compressor';
 import { Exploding, PartGroup } from '../PartGroup';
 import { PartMaterial } from '../PartMaterial';
 import { ALLOY, CAST, COPPER, DARK_STEEL, HOT, PLASTIC, RUBBER, STEEL } from './colors';
@@ -169,7 +170,9 @@ function IgnitionCoils() {
   );
 }
 
-const beltTurn = (radius: number) => (-motion.turns * 2 * Math.PI * BELT_WHEELS.crank.r) / radius;
+/** How far a pulley of this size has turned with the belt, rad. */
+export const beltTurn = (radius: number) =>
+  (-motion.turns * 2 * Math.PI * BELT_WHEELS.crank.r) / radius;
 
 function Pulley({ id, which }: { id: PartId; which: keyof typeof BELT_WHEELS }) {
   const { x, y, r } = BELT_WHEELS[which];
@@ -188,7 +191,7 @@ function Pulley({ id, which }: { id: PartId; which: keyof typeof BELT_WHEELS }) 
 function BeltDrive() {
   const cover = useMemo(() => timingCover(0.052), []);
   const belt = useMemo(() => band(beltLoop(Object.values(BELT_WHEELS)), 0.005, 0.022), []);
-  const { compressor, alternator, pump } = BELT_WHEELS;
+  const { alternator, pump } = BELT_WHEELS;
   return (
     <>
       <PartGroup id="timing-cover">
@@ -201,10 +204,6 @@ function BeltDrive() {
           <PartMaterial id="drive-belt" color={RUBBER} />
         </mesh>
         <Pulley id="drive-belt" which="crank" />
-        <Pulley id="drive-belt" which="compressor" />
-        <Rod at={[compressor.x, compressor.y, 0.405]} radius={0.055} length={0.17} axis="z">
-          <PartMaterial id="drive-belt" color={ALLOY} />
-        </Rod>
       </PartGroup>
       <PartGroup id="alternator">
         <Pulley id="alternator" which="alternator" />
@@ -323,11 +322,45 @@ function Exhaust() {
   );
 }
 
-function Cooling() {
-  const blades = useRef<Group>(null);
+/** Fan in its ring behind the radiator. */
+function Fan(props: {
+  z: number;
+  radius: number;
+  blades: number;
+  turn: () => number;
+  spared?: boolean;
+}) {
+  const { z, radius, blades, turn, spared = false } = props;
+  const turning = useRef<Group>(null);
   useFrame(() => {
-    if (blades.current) blades.current.rotation.x = motion.fan;
+    if (turning.current) turning.current.rotation.x = turn();
   });
+  const plastic = <PartMaterial id="cooling-fan" color={PLASTIC} spared={spared} />;
+  const hub = radius * 0.27;
+  return (
+    <group position={[1.965, 0.56, z]}>
+      <mesh rotation={[0, Math.PI / 2, 0]}>
+        <torusGeometry args={[radius, 0.008, 12, 48]} />
+        {plastic}
+      </mesh>
+      <group ref={turning}>
+        <Rod at={[0, 0, 0]} radius={hub} length={0.034} axis="x">
+          {plastic}
+        </Rod>
+        {Array.from({ length: blades }, (_, i) => (
+          <group key={i} rotation={[(i / blades) * Math.PI * 2, 0, 0]}>
+            <mesh position={[0, (hub + radius) / 2 - 0.004, 0]} rotation={[0, 0.5, 0]}>
+              <boxGeometry args={[0.004, radius - hub - 0.012, radius * 0.3]} />
+              {plastic}
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function Cooling() {
   return (
     <>
       <PartGroup id="radiator">
@@ -350,23 +383,8 @@ function Cooling() {
         <Pipe id="radiator" points={LOWER_HOSE} radius={0.017} color={RUBBER} />
       </PartGroup>
       <PartGroup id="cooling-fan">
-        <mesh position={[1.965, 0.56, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[0.18, 0.009, 12, 48]} />
-          <PartMaterial id="cooling-fan" color={PLASTIC} />
-        </mesh>
-        <group position={[1.965, 0.56, 0]} ref={blades}>
-          <Rod at={[0, 0, 0]} radius={0.045} length={0.035} axis="x">
-            <PartMaterial id="cooling-fan" color={PLASTIC} />
-          </Rod>
-          {Array.from({ length: 7 }, (_, i) => (
-            <group key={i} rotation={[(i / 7) * Math.PI * 2, 0, 0]}>
-              <mesh position={[0, 0.107, 0]} rotation={[0, 0.5, 0]}>
-                <boxGeometry args={[0.004, 0.13, 0.055]} />
-                <PartMaterial id="cooling-fan" color={PLASTIC} />
-              </mesh>
-            </group>
-          ))}
-        </group>
+        <Fan z={0.158} radius={0.162} blades={7} turn={() => motion.fan} />
+        <Fan z={-0.172} radius={0.142} blades={5} turn={() => motion.condenserFan} spared />
       </PartGroup>
     </>
   );
@@ -479,6 +497,7 @@ export function BoltedParts() {
       <Exhaust />
       <Thermostat />
       <Starter />
+      <Compressor />
     </>
   );
 }

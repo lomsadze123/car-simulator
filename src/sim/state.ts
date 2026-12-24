@@ -1,3 +1,4 @@
+import { pressureAt } from './climate';
 import { noFaults, type Faults } from './faults';
 
 export type Selector = 'P' | 'R' | 'N' | 'D';
@@ -16,6 +17,12 @@ export interface Controls {
   steer: number;
   /** The road ahead has bumps. */
   bumpy: boolean;
+  lights: boolean;
+  ac: boolean;
+  /** Cabin fan, 0 to 1. */
+  blower: number;
+  /** Temperature knob, 0 cold to 1 hot. */
+  warmth: number;
   /** Outside temperature, °C. */
   ambient: number;
 }
@@ -54,6 +61,50 @@ export interface Sim {
     /** Seconds for which the CVT computer still holds the engine back. */
     torqueCut: number;
     misfires: number;
+  };
+  fuel: {
+    /** The pump in the tank is running. */
+    pump: boolean;
+    /** In the rail at the injectors, bar. */
+    pressure: number;
+    /** What the engine burns, g/s. */
+    flow: number;
+    /** Share of the fuel that is missing after the computer did what it can. */
+    missing: number;
+    /** Seconds since the ignition came on. */
+    waited: number;
+  };
+  electric: {
+    /** What the car uses and what the alternator makes, W. */
+    used: number;
+    made: number;
+    /** Voltage lost between battery and body, V. */
+    lost: number;
+  };
+  climate: {
+    /** The compressor is coupled to its pulley. */
+    clutch: boolean;
+    wasOpen: boolean;
+    /** How often it has been switched on. */
+    starts: number;
+    /** The A/C asks for both fans at the radiator. */
+    fan: boolean;
+    /** Pressure after and before the compressor, bar. */
+    high: number;
+    low: number;
+    /** Heat taken from the cabin air and given by the heater, W. */
+    cooling: number;
+    heat: number;
+    /** Drag on the engine, Nm. */
+    load: number;
+    /** Air through the vents, 0 to 1. */
+    air: number;
+    /** Mixing door, 0 past the heater to 1 through it. */
+    door: number;
+    /** °C */
+    evaporator: number;
+    vent: number;
+    cabin: number;
   };
   heat: { coolant: number; oil: number; catalyst: number; thermostat: number; fan: boolean };
   cvt: {
@@ -216,6 +267,10 @@ export function createSim({ ambient = 20, warm = false } = {}): Sim {
       slope: 0,
       steer: 0,
       bumpy: false,
+      lights: false,
+      ac: false,
+      blower: 0,
+      warmth: 0.5,
       ambient,
     },
     faults: noFaults(),
@@ -238,6 +293,24 @@ export function createSim({ ambient = 20, warm = false } = {}): Sim {
       unmetered: 0,
       torqueCut: 0,
       misfires: 0,
+    },
+    fuel: { pump: false, pressure: 0, flow: 0, missing: 0, waited: 0 },
+    electric: { used: 0, made: 0, lost: 0 },
+    climate: {
+      clutch: false,
+      wasOpen: true,
+      starts: 0,
+      fan: false,
+      high: pressureAt(ambient),
+      low: pressureAt(ambient),
+      cooling: 0,
+      heat: 0,
+      load: 0,
+      air: 0,
+      door: 0.5,
+      evaporator: ambient,
+      vent: ambient,
+      cabin: ambient,
     },
     heat: {
       coolant: warm ? 88 : ambient,

@@ -25,6 +25,11 @@ describe('part space', () => {
 });
 
 describe('framePart', () => {
+  it('looks at the fans from in front of the open hood', () => {
+    // The hood stands open from the windshield up to about x = 1.6.
+    expect(framePart('cooling-fan', 'solid').camera[0]).toBeGreaterThan(1.75);
+  });
+
   it('gives a finite camera for every part', () => {
     for (const { id } of PARTS) {
       const { camera, target } = framePart(id);

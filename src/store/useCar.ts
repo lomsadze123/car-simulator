@@ -80,15 +80,16 @@ export const useCar = create<CarState>()((set, get) => ({
   setSlow: (slow) => set({ slow }),
   toggleOpen: () => set(({ open }) => ({ open: !open })),
   toggleFlow: (flow) =>
-    set(({ flows, view }) => {
+    set(({ flows, view, mode, selected }) => {
       if (flows.includes(flow)) return { flows: flows.filter((id) => id !== flow) };
-      // Everything flows inside the car, and none of it can be seen from the seats.
-      const inCabin = view === 'cabin';
-      return {
-        flows: [...flows, flow],
-        mode: 'xray',
-        ...(inCabin && { view: 'hood', hovered: null, goal: { kind: 'view', view: 'hood' } }),
-      };
+      const on = { flows: [...flows, flow], mode: 'xray' as const };
+      // Parts behind the dashboard are looked at in X-ray, and the flows with them.
+      const behindDash = mode === 'xray' && selected && getPart(selected).view === 'cabin';
+      if (view !== 'cabin' || behindDash) return on;
+      if (flow === 'cabin-air')
+        return { ...on, hovered: null, goal: { kind: 'part', part: 'climate-box' } };
+      // The others flow inside the car, and cannot be seen from the seats.
+      return { ...on, view: 'hood', hovered: null, goal: { kind: 'view', view: 'hood' } };
     }),
   showPanel: (panel) => set({ panel }),
   select: (selected) => set({ selected, ...(selected && { panel: 'parts' }) }),

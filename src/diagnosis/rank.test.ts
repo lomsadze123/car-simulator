@@ -100,6 +100,37 @@ describe('steering and suspension', () => {
   });
 });
 
+describe('air conditioning and electrical parts', () => {
+  it('can feel like small jumps, so the owner can test it for free, but it is no first suspect', () => {
+    for (const cause of ['ac-low', 'fuel-pump-weak']) {
+      expect(levelOf(mine(), cause), cause).toBe('possible');
+    }
+    expect(nextChecks(mine())).toContain('ac-off');
+    expect(rank(mine())[0]?.cause).toBe('cvt-pressure');
+    expect(levelOf(mine({ 'ac-off': 'same' }), 'ac-low')).toBe('less likely');
+  });
+
+  it('asks for the drive without A/C only when there is a jolt to feel', () => {
+    expect(nextChecks(evidence(['ac-warm']))).not.toContain('ac-off');
+    expect(nextChecks(evidence(['ac-warm', 'jumps']))).toContain('ac-off');
+  });
+
+  it('a jolt that goes away with the A/C off speaks for the A/C', () => {
+    const reasons = rank(mine({ 'ac-off': 'gone' })).find((r) => r.cause === 'ac-low')!.reasons;
+    expect(reasons.filter((r) => r.speaksFor).length).toBeGreaterThan(1);
+  });
+
+  it('blames the cable, not the starter, when the clamps are full of powder', () => {
+    const e = evidence(['click-no-start'], { 'battery-test': 'good', 'ground-look': 'powder' });
+    expect(rank(e)[0]?.cause).toBe('ground-bad');
+  });
+
+  it('never tells the owner to open the refrigerant', () => {
+    expect(CAUSES['ac-low'].advice).toMatch(/never|only a workshop/i);
+    expect(CHECKS['ac-service'].cost).toBe('workshop');
+  });
+});
+
 describe('rank', () => {
   it('says nothing without symptoms', () => {
     expect(rank(evidence([]))).toEqual([]);
@@ -146,6 +177,16 @@ describe('rank', () => {
     ['shake-speed', 'wheel-unbalanced'],
     ['light-tire', 'tire-low'],
     ['click-turning', 'cv-joint-worn'],
+    ['ac-warm', 'ac-low'],
+    ['ac-clicks', 'ac-low'],
+    ['ac-traffic', 'condenser-blocked'],
+    ['no-air', 'blower-dead'],
+    ['weak-air', 'cabin-filter'],
+    ['always-hot', 'mix-door'],
+    ['no-start', 'pump-fuse'],
+    ['lights-dim', 'ground-bad'],
+    ['dead-morning', 'battery-drain'],
+    ['headlight-dark', 'headlight-out'],
   ] as const)('%s leads to %s', (symptom, cause) => {
     const first = rank(evidence([symptom]))
       .filter((r) => r.level === 'likely')

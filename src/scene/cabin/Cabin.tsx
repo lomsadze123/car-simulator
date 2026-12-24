@@ -151,6 +151,13 @@ function Dashboard() {
           <PartMaterial id="body-shell" color={SILVER} finish="metal" />
         </mesh>
       ))}
+      {/* Covers of the heater box, and of the cabin fan below the glove box */}
+      <RoundedBox args={[0.27, 0.34, 0.36]} radius={0.025} position={[0.835, 0.65, 0.01]}>
+        <PartMaterial id="body-shell" color={SOFT} />
+      </RoundedBox>
+      <RoundedBox args={[0.25, 0.19, 0.54]} radius={0.025} position={[0.86, 0.625, 0.45]}>
+        <PartMaterial id="body-shell" color={SOFT} />
+      </RoundedBox>
       {/* Console between the seats */}
       <RoundedBox
         args={[0.98, 0.15, 0.2]}

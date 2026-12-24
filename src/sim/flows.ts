@@ -1,12 +1,24 @@
 import { clamp } from './math';
-import { BRAKES, HEAT, RPM_TO_RAD } from './params';
+import { BRAKES, CLIMATE, HEAT, RPM_TO_RAD } from './params';
 import type { Live } from './readings';
 
-export const FLOW_IDS = ['air', 'fuel', 'exhaust', 'coolant', 'oil', 'power', 'brake'] as const;
+export const FLOW_IDS = [
+  'air',
+  'fuel',
+  'exhaust',
+  'coolant',
+  'oil',
+  'power',
+  'brake',
+  'refrigerant',
+  'cabin-air',
+  'current',
+] as const;
 export type FlowId = (typeof FLOW_IDS)[number];
 
 const FULL_AIR = 120;
 const FULL_RPM = 6500;
+const FULL_WATTS = 1800;
 const FULL_POWER = 115_000;
 /** Below this, power is only the noise of a balanced idle. */
 const NO_POWER = 600;
@@ -29,11 +41,19 @@ export function flowRates(live: Live) {
     Math.abs(watts) < NO_POWER ? 0 : Math.sign(watts) * visible(Math.abs(watts) / FULL_POWER);
   const connected = live.clutch > 0.5 && live.supply > 0 && Math.abs(live.speed) > 1;
   const lost = live.slipping ? clamp(live.slip / Math.max(live.primaryRpm, 1), 0.1, 0.9) : 0;
+  const { climate, electric } = live;
+  const fromBattery =
+    Math.abs(electric.used - electric.made) < 5 ? 0 : electric.used - electric.made;
+  // Rust lets less through. A battery without strength has less to give.
+  const cranking = live.cranking
+    ? (1 - 0.6 * faults['ground-bad']) * (1 - 0.6 * faults['starter-worn']) * visible(live.battery)
+    : 0;
+  const lamps = live.ignition && live.lights ? 0.45 : 0;
   const lit = clamp((live.catalyst - 200) / (HEAT.catalystLit - 200), 0, 1);
 
   return {
     air,
-    fuel: burning ? air : 0,
+    fuel: burning ? air * (1 - live.fuel.missing) : 0,
     exhaust: air,
     /** Share of the harmful gas the catalyst cleans. */
     cleaned: lit * (1 - 0.97 * faults['catalyst-worn']),
@@ -52,6 +72,26 @@ export function flowRates(live: Live) {
     slipping: live.slipping,
     /** Push in the brake lines. The fluid itself hardly moves. */
     brake: visible(live.brakes.pressure / BRAKES.fullPressure),
+    refrigerant: climate.clutch ? visible(0.25 + climate.cooling / 5000) : 0,
+    cabinAir: climate.air,
+    /** Share of that air which goes through the heater. */
+    heated: climate.air * climate.door,
+    past: climate.air * (1 - climate.door),
+
+    /** Electricity. The one of the battery is negative while it is being filled. */
+    made: visible(electric.made / FULL_WATTS),
+    battery: live.cranking
+      ? cranking
+      : Math.sign(fromBattery) * visible(Math.abs(fromBattery) / FULL_WATTS),
+    starter: cranking,
+    used: visible(electric.used / FULL_WATTS),
+    fuelPump: live.fuel.pump ? 0.4 : 0,
+    computer: live.ignition ? 0.35 : 0,
+    fans: live.fan || climate.fan ? 0.55 : 0,
+    lamps,
+    leftLamp: lamps * (1 - faults['headlight-out']),
+    blower: climate.air > 0 ? 0.6 * live.blower : 0,
+
     /** How full the lines are in the half of the brakes that can leak. */
     leakingHalf: clamp(live.brakes.fluid / 0.25, 0, 1),
   };
@@ -78,6 +118,8 @@ const NOTES: Record<FlowId, (live: Live, rates: FlowRates) => string> = {
     if (live.unmetered > 0.2)
       return 'Too little fuel for the real amount of air, because part of the air was not measured.';
     if (live.faults.misfire > 0) return 'Cylinder 2 gets fuel but does not burn it.';
+    if (live.fuel.missing > 0.02)
+      return `Only ${live.fuel.pressure.toFixed(1)} bar of pressure is left. Each injector sprays too little.`;
     if (live.coolant < 25) return 'Cold engine: the injectors spray extra fuel.';
     return 'Each injector sprays once per cycle, about 1 gram of fuel for 14.7 grams of air.';
   },
@@ -153,6 +195,62 @@ const NOTES: Record<FlowId, (live: Live, rates: FlowRates) => string> = {
     if (brakes.abs)
       return 'The tires cannot hold more. ABS lets pressure go many times per second, so the wheels keep turning.';
     return `Your foot and the booster make ${bar}. The markers show the push: the fluid itself moves only a little.`;
+  },
+  refrigerant: ({ climate, faults, ac, running, ambient }) => {
+    if (!ac) return 'The A/C is off. The pressure is the same everywhere, and nothing moves.';
+    if (!running) return 'The compressor needs a running engine.';
+    if (climate.air === 0)
+      return 'The compressor waits, because no air passes the cold coil. Switch the cabin fan on.';
+    if (ambient <= CLIMATE.coldest) return 'It is too cold outside, so the compressor stays off.';
+    if (faults['ac-clutch'] > 0)
+      return 'The clutch does not close. The belt turns the pulley, but not the compressor.';
+    if (faults['ac-low'] > 0)
+      return climate.clutch
+        ? 'Too little refrigerant: the compressor sucks the thick pipe almost empty.'
+        : 'Too little refrigerant. The pressure fell too low, so the compressor was switched off again.';
+    if (climate.high > CLIMATE.warns)
+      return `The condenser cannot get rid of the heat. The pressure is already ${Math.round(climate.high)} bar.`;
+    if (!climate.clutch)
+      return climate.evaporator < CLIMATE.resumes + 1
+        ? 'The coil is cold enough. The compressor pauses, so that no ice grows on it.'
+        : 'The compressor was switched off to protect it. It comes back when the pressure is normal.';
+    return `Dark is hot, with ${Math.round(climate.high)} bar. Light is cold, with ${climate.low.toFixed(1)} bar. The refrigerant takes heat out of the cabin and leaves it in front of the radiator.`;
+  },
+  'cabin-air': ({ climate, faults, blower, ignition }) => {
+    if (faults['blower-dead'] > 0) return 'No air moves. The cabin fan is dead.';
+    if (blower === 0 || !ignition) return 'The cabin fan is off.';
+    const vent = `${Math.round(climate.vent)} °C`;
+    if (faults['cabin-filter'] > 0)
+      return `Little air gets through the blocked filter. It comes out with ${vent}.`;
+    if (faults['mix-door'] > 0)
+      return `The mixing door is stuck. All air goes through the heater and comes out with ${vent}.`;
+    const way =
+      climate.door < 0.1
+        ? 'past the heater'
+        : climate.door > 0.9
+          ? 'through the heater'
+          : 'partly through the heater';
+    return `Air goes through the filter and the coil, then ${way}. It comes out with ${vent}.`;
+  },
+  current: (live, { battery, made }) => {
+    const { faults, electric } = live;
+    if (!live.ignition) return 'Almost nothing flows. Only clock, alarm and locks are awake.';
+    if (live.cranking) {
+      if (faults['ground-bad'] > 0)
+        return `The battery is full, but ${electric.lost.toFixed(1)} V are lost in a rusty ground cable. Too little is left for the starter.`;
+      if (faults['pump-fuse'] > 0)
+        return 'The starter gets its current, but the fuse of the fuel pump is blown. No fuel comes.';
+      return 'A big rush from the battery to the starter, more than everything else together.';
+    }
+    const watts = `${Math.round(electric.used / 10) * 10} W`;
+    if (made === 0)
+      return live.running
+        ? `The alternator makes nothing. The battery alone gives ${watts}, and ${Math.round(live.battery * 100)}% is left.`
+        : `The battery gives ${watts}. Without the engine, nothing fills it again.`;
+    if (faults['ground-bad'] > 0)
+      return `${electric.lost.toFixed(1)} V are lost in a rusty ground cable. The more you switch on, the dimmer the lights get.`;
+    if (battery > 0) return `The car uses ${watts}. That is more than the alternator makes now.`;
+    return `The alternator makes everything the car uses, ${watts}, and fills the battery.`;
   },
 };
 

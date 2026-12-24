@@ -15,8 +15,8 @@ npm run check    # formatting, types, lint, tests, build
 ## Layout
 
 - `src/data`: parts, specs and sources. Plain TypeScript, no React or Three.js (ESLint checks it).
-- `src/sim`: the simulated car: engine, heat, CVT, exhaust, brakes, steering, suspension and
-  faults. Plain TypeScript, fixed time step of 1/200 s. `params.ts` holds the tuning numbers.
+- `src/sim`: the simulated car: engine, heat, CVT, exhaust, fuel, brakes, steering,
+  suspension, A/C and heating, electricity and faults. Plain TypeScript, fixed time step of 1/200 s. `params.ts` holds the tuning numbers.
 - `src/diagnosis`: ranks causes from symptoms and check results, and reads and writes the saved case.
   Plain TypeScript.
 - `src/service`: the service log, and when each job is due. Plain TypeScript.
@@ -34,6 +34,9 @@ npm run check    # formatting, types, lint, tests, build
   stabilizer bars. `layout.ts` in each has the places, which are estimates. `pose.ts` says how each wheel
   moves, and everything fixed to a wheel (brakes, drive shafts, hoses) follows it. The car body moves
   inside `Riding`. Shaking and looseness from faults are drawn larger than real, so you can see them.
+  `climate/` has the compressor, condenser, A/C pipes, heater box and cabin fan. `electric/` has the main
+  cables, both fuse boxes, the engine computer and the fuel pump. `layout.ts` in each has the places,
+  which are estimates. Parts behind the dashboard switch the view to X-ray when you pick them.
   `service/` keeps the tags for due work next to their parts.
   `flows/` shows what moves through the car: `lanes.ts` has the paths, `Flows.tsx` draws the markers.
 - `src/ui`: the panels around it.
@@ -41,7 +44,8 @@ npm run check    # formatting, types, lint, tests, build
 The view modes are Solid, X-ray, Exploded and Cutaway. Slow motion changes only the visible movement:
 gauges, temperatures and the simulation always keep real time.
 
-Flows (air, fuel, exhaust, coolant, oil, power, brake fluid) are shown in X-ray. Their markers show
+Flows (air, fuel, exhaust, coolant, oil, power, brake fluid, refrigerant, cabin air, electricity) are
+shown in X-ray. Their markers show
 direction and more or less flow, not the real speed. For brake fluid they show pressure: the fluid itself
 hardly moves.
 
@@ -51,7 +55,9 @@ and a test in `src/sim/demo.test.ts` that compares the demo with a healthy car.
 
 A demo can also set the slope of the road, the parking brake, the steering, a bumpy road, the speed it
 starts from and brakes that are already hot. The drive bar has the same controls: "Road" is the slope in
-percent, "Steering" turns the wheel, and "Bumpy road" puts bumps in front of the car.
+percent, "Steering" turns the wheel, and "Bumpy road" puts bumps in front of the car. The second row has
+the lights, the A/C, the cabin fan and the heat. "Outside" is the air temperature, and the text beside
+"Heat" shows the air in the cabin and at the vents.
 
 Every cause in the problem finder has such a fault, so it can be played on the car. Some of them use
 something up (CVT fluid, brake fluid, battery charge). `repair` in `src/sim/demo.ts` puts that back. Leaks and an
@@ -61,6 +67,7 @@ empty battery run many times faster than in a real car, so you can watch them.
 checks, and `RULES`, which links a symptom to a cause with a weight and a reason. Weights only decide
 between likely, possible and less likely. They are judgement, not measured odds, so the page never
 shows a percentage. To add a cause: its id and text, at least one rule, and a check that can confirm it.
+A check with `onlyWith` is offered only to somebody who ticked one of those symptoms.
 The tests fail if something is missing.
 
 **Service** keeps a log of work and says what comes next. The jobs are in `src/data/service.ts`. They

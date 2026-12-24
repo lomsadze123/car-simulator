@@ -38,6 +38,17 @@ export const FAULT_IDS = [
   'wheel-unbalanced',
   'tire-low',
   'cv-joint-worn',
+  'ac-low',
+  'ac-clutch',
+  'condenser-blocked',
+  'blower-dead',
+  'cabin-filter',
+  'mix-door',
+  'fuel-pump-weak',
+  'pump-fuse',
+  'ground-bad',
+  'battery-drain',
+  'headlight-out',
 ] as const;
 
 export type FaultId = (typeof FAULT_IDS)[number];

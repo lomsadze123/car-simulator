@@ -9,7 +9,7 @@ export const PUMPS_AIR = 0.88;
 
 /** Heat flows from burning fuel into coolant, oil and exhaust, and from there to outside air. */
 export function stepHeat(sim: Sim, speedKmh: number): void {
-  const { heat, engine, controls, faults } = sim;
+  const { heat, engine, controls, climate, faults } = sim;
   const outside = controls.ambient;
   const speed = Math.abs(speedKmh) / 3.6;
 
@@ -23,20 +23,20 @@ export function stepHeat(sim: Sim, speedKmh: number): void {
     STUCK_OPENING * faults['thermostat-open'],
   );
   heat.thermostat = approach(heat.thermostat, opening, 3, DT);
-  heat.fan =
-    controls.ignition &&
-    faults['fan-dead'] === 0 &&
-    heat.coolant > (heat.fan ? HEAT.fanOff : HEAT.fanOn);
+  // The A/C needs it too: its condenser sits in front of the radiator.
+  const hot = heat.coolant > (heat.fan ? HEAT.fanOff : HEAT.fanOn);
+  heat.fan = controls.ignition && faults['fan-dead'] === 0 && (hot || climate.fan);
 
   const burning = engine.running && !engine.fuelCut;
   const fromEngine = burning ? engine.burnPower * 0.9 + 1500 : 0;
-  const airThroughRadiator = 15 + (1100 * speed) / (speed + 12) + (heat.fan ? 600 : 0);
+  const airThroughRadiator =
+    15 + (1100 * speed) / (speed + 12) + (heat.fan ? 600 : 0) + (climate.fan ? 250 : 0);
   const circulating = engine.rpm > 100 ? 1 : 0.1;
   const carrying = circulating * (1 - PUMPS_AIR * faults['coolant-low']);
   const toRadiator = airThroughRadiator * heat.thermostat * carrying * (heat.coolant - outside);
   const toBay = (8 + 0.5 * speed) * (heat.coolant - outside);
   const toOil = 120 * circulating * (heat.coolant - heat.oil);
-  heat.coolant += ((fromEngine - toRadiator - toBay - toOil) * DT) / HEAT.coolant;
+  heat.coolant += ((fromEngine - toRadiator - toBay - toOil - climate.heat) * DT) / HEAT.coolant;
 
   const oilFriction = 0.004 * engine.rpm * engine.rpm * RPM_TO_RAD * 0.5;
   const oilLoss = (3 + 0.4 * speed) * (heat.oil - outside);

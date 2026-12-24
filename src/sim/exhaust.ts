@@ -39,7 +39,8 @@ export function stepExhaust(sim: Sim): void {
   }
 
   // Air from a leak is not measured, so no fuel is added for it. The computer corrects a little.
-  if (!engine.fuelCut) exhaust.lambda += Math.min(0.25, 0.4 * engine.unmetered);
+  // The same happens when the pump cannot deliver enough fuel.
+  if (!engine.fuelCut) exhaust.lambda += Math.min(0.25, 0.4 * engine.unmetered + sim.fuel.missing);
 
   const misfireAir = 0.02 * faults.misfire;
   exhaust.sensedLambda = approach(exhaust.sensedLambda, exhaust.lambda + misfireAir, 0.15, DT);

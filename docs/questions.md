@@ -131,6 +131,25 @@ springs and shock absorbers, and the 1.6 turns of the steering wheel to each sid
       the model follows it. A dealer can say if your car has the same part.
 - [ ] Turning circle: the published number is 34.8 ft (10.6 m). The model makes 10.2 m.
 
+## A/C and electrical
+
+Fuse numbers come from fuse lists on the web, not from Mitsubishi. All places are estimates, except that
+the cabin fan sits below the glove box. Pressures and temperatures are typical for this kind of A/C.
+
+- [ ] Read the A/C label under the hood: which refrigerant, and how many grams? No reliable number was
+      found, so the site does not show one.
+- [ ] Two fans behind the radiator, or one? The model has two, because the fuse list names both.
+- [ ] Compare the lid of the fuse box under the hood with the site: 23 fuel pump, 7 A/C compressor,
+      18 and 19 low beams, 28 and 29 fans. Is 18 the left headlight?
+- [ ] Where is the engine computer? The model has it between battery and air filter box.
+- [ ] Try **Too little refrigerant**. The clutch clicks on and off, and each time the engine gets a small
+      jolt. Does it feel like the small jumps of your car?
+- [ ] For your case: drive the same road once with the A/C on and once off, with the front defroster off
+      too. If the jolts stay, the A/C is not the reason. Answer it in **My car**.
+- [ ] Does the A/C get cold while you stand in traffic?
+- [ ] When was the cabin air filter last changed?
+- [ ] The cabin fan recall (SR-15-003) is only for 2011 cars, not for yours.
+
 ## Useful for every phase
 
 Put these in `reference/` (Git ignores that folder):
@@ -139,7 +158,8 @@ Put these in `reference/` (Git ignores that folder):
 - [ ] Photos of each side of the car, the dashboard and the underside
 - [ ] Build date from the driver's door sticker
 - [ ] Current mileage
-- [ ] Maintenance pages of the owner's manual
+- [ ] Maintenance pages of the owner's manual. The 2015 booklet has two plans: Schedule 1 for hard use
+      (short trips, heat, dust, salt) and Schedule 2 for normal use. Which one fits you?
 
 ## For the real car
 
@@ -154,4 +174,6 @@ Put these in `reference/` (Git ignores that folder):
 - [ ] Ask a dealer about SC-15-003 (shudder campaign). It is not a recall, so the VIN lookup does not
       show it
 - [ ] Scan of the CVT computer. Codes to look for: P0776, P0730, P0741, P084A, P0969, P2719
+- [ ] Ask the dealer about the cap of the coolant bottle. Mitsubishi replaced it with one that hangs on a
+      strap (part 1375A429)
 - [ ] Misfire counters, before anyone replaces the catalytic converter

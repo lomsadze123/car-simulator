@@ -1,4 +1,5 @@
 import type { PartId } from '../data/parts';
+import { boilsAt, refrigerantLeft } from './climate';
 import { boilingPoint, holds, padGrip } from './brakes';
 import { PUMPS_AIR } from './heat';
 import { mivecShift } from './kinematics';
@@ -63,6 +64,18 @@ export const road = (slope: number) =>
 function starting({ cranking, rpm }: Live): string {
   if (!cranking) return 'Resting';
   return rpm < 20 ? 'Too weak to turn it' : 'Turning the engine';
+}
+
+const watts = (value: number) => `${(Math.round(value / 10) * 10).toLocaleString('en-US')} W`;
+
+function clutch({ climate, faults }: Live): string {
+  if (climate.clutch) return 'Closed';
+  return climate.fan && faults['ac-clutch'] > 0 ? 'Open, but it should close' : 'Open';
+}
+
+function headlights({ ignition, lights, faults }: Live): string {
+  if (!ignition || !lights) return 'Off';
+  return faults['headlight-out'] > 0 ? 'Left one is dark' : 'On';
 }
 
 const READERS: Partial<Record<PartId, (live: Live) => Record<string, string>>> = {
@@ -165,7 +178,11 @@ const READERS: Partial<Record<PartId, (live: Live) => Record<string, string>>> =
     Coolant: degrees(c.coolant),
     'Flow to radiator': percent(c.thermostat * (1 - PUMPS_AIR * c.faults['coolant-low'])),
   }),
-  'cooling-fan': (c) => ({ State: c.fan ? 'Running' : 'Off', 'Starts at': degrees(HEAT.fanOn) }),
+  'cooling-fan': (c) => ({
+    'Radiator fan': c.fan ? 'Running' : 'Off',
+    'Condenser fan': c.climate.fan ? 'Running' : 'Off',
+    'Starts at': degrees(HEAT.fanOn),
+  }),
   thermostat: (c) => ({
     Open: percent(c.thermostat),
     Coolant: degrees(c.coolant),
@@ -173,7 +190,63 @@ const READERS: Partial<Record<PartId, (live: Live) => Record<string, string>>> =
   }),
   'water-pump': (c) => ({ State: c.rpm > 100 ? 'Moving coolant' : 'Stopped' }),
 
-  battery: (c) => ({ Voltage: volts(c.volts) }),
+  'fuel-pump': (c) => ({
+    Pump: c.fuel.pump ? 'Running' : 'Off',
+    Pressure: `${c.fuel.pressure.toFixed(1)} bar`,
+    'Fuel missing': percent(c.fuel.missing),
+  }),
+
+  'ac-compressor': (c) => ({
+    Clutch: clutch(c),
+    'Pressure in': `${c.climate.low.toFixed(1)} bar`,
+    'Pressure out': `${c.climate.high.toFixed(1)} bar`,
+    'Drag on the engine': `${Math.round(c.climate.load)} Nm`,
+  }),
+  condenser: (c) => ({
+    Pressure: `${c.climate.high.toFixed(1)} bar`,
+    'Turns liquid at': c.climate.clutch ? degrees(boilsAt(c.climate.high)) : 'Not now',
+    'Second fan': c.climate.fan ? 'Running' : 'Off',
+  }),
+  'ac-lines': (c) => ({
+    'Before the valve': `${c.climate.high.toFixed(1)} bar`,
+    'After the valve': `${c.climate.low.toFixed(1)} bar`,
+    'Boils there at': c.climate.clutch ? degrees(boilsAt(c.climate.low)) : 'Not now',
+    'Refrigerant left': percent(refrigerantLeft(c.faults)),
+  }),
+  'climate-box': (c) => ({
+    'Cold coil': degrees(c.climate.evaporator),
+    'Air through the heater': percent(c.climate.door),
+    'Air to the vents': degrees(c.climate.vent),
+    Inside: degrees(c.climate.cabin),
+  }),
+  blower: (c) => ({
+    'You selected': percent(c.blower),
+    'Air that comes': percent(c.climate.air),
+  }),
+  'cabin-filter': (c) => ({
+    'Air that comes': percent(c.climate.air),
+    State: c.faults['cabin-filter'] > 0 ? 'Blocked with dirt' : 'Clean',
+  }),
+
+  battery: (c) => ({ Voltage: volts(c.volts), 'Left in it': percent(c.battery) }),
+  'main-cables': (c) => ({
+    'Lost in the cables': volts(c.electric.lost, 2),
+    'Used now': watts(c.electric.used),
+  }),
+  'engine-fuses': (c) => ({
+    'Used now': watts(c.electric.used),
+    'Alternator makes': watts(c.electric.made),
+    'Fuse of the fuel pump': c.faults['pump-fuse'] > 0 ? 'Blown' : 'Good',
+  }),
+  'cabin-fuses': (c) => ({
+    'Parked, it uses': c.faults['battery-drain'] > 0 ? 'Far too much' : 'Almost nothing',
+    'Left in the battery': percent(c.battery),
+  }),
+  'engine-computer': (c) => ({
+    Power: c.ignition ? 'On' : 'Asleep',
+    'Stored codes': c.codes.length > 0 ? c.codes.join(', ') : 'None',
+    'Fuel control': c.closedLoop ? 'Uses the O2 sensors' : 'Follows its map',
+  }),
   alternator: (c) => ({
     State: c.running && c.volts > 13 ? 'Charging' : 'Not charging',
     Voltage: volts(c.volts),
@@ -182,6 +255,7 @@ const READERS: Partial<Record<PartId, (live: Live) => Record<string, string>>> =
   starter: (c) => ({ State: starting(c) }),
 
   lights: (c) => ({
+    Headlights: headlights(c),
     'Brake lights': c.brake > 0 ? 'On' : 'Off',
     'Reverse lights': c.selector === 'R' ? 'On' : 'Off',
   }),

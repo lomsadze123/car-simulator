@@ -347,14 +347,30 @@ export const PARTS = define([
   },
   {
     id: 'fuel-tank',
-    name: 'Fuel tank and pump',
+    name: 'Fuel tank',
     system: 'air-fuel',
     layer: 'open',
     view: 'under',
-    does: 'Stores fuel and pushes it to the engine.',
-    works: 'An electric pump inside the tank keeps the fuel line under pressure.',
-    fails: 'Long cranking, or loss of power at high load when pressure drops.',
-    check: 'Listen for a short hum at ignition on. A gauge confirms fuel pressure.',
+    does: 'Stores the fuel under the rear seat, in the safest place of the car.',
+    works:
+      'As fuel leaves, air must come in. Fuel vapour is caught in a filter with charcoal, and the engine burns it later.',
+    fails: 'A smell of fuel, or a check engine light because the cap does not seal.',
+    check: 'Look at the rubber ring of the cap, and close the cap until it clicks.',
+  },
+  {
+    id: 'fuel-pump',
+    name: 'Fuel pump',
+    system: 'air-fuel',
+    layer: 'inside',
+    view: 'under',
+    does: 'Pushes fuel from the tank to the engine, always with the same pressure.',
+    works:
+      'An electric motor hangs in the fuel, which cools it. A strainer keeps dirt out, and a valve lets extra pressure go. The pump runs for two seconds when you switch the ignition on, then again as soon as the engine turns.',
+    fails:
+      'Weak pump: the car is slow and hesitates when you ask for power, but idles well. Dead pump: the starter turns the engine, and it never runs.',
+    check:
+      'In a quiet place, switch the ignition on without starting. You should hear a short hum from the rear seat. A workshop measures the pressure under load.',
+    specs: ['fuelPressure', 'fusePump'],
   },
 
   // Exhaust
@@ -431,14 +447,16 @@ export const PARTS = define([
   },
   {
     id: 'cooling-fan',
-    name: 'Cooling fan',
+    name: 'Cooling fans',
     system: 'cooling',
     layer: 'open',
     view: 'hood',
-    does: 'Pulls air through the radiator when the car is slow or stopped.',
-    works: 'The engine computer switches it on by temperature or when the A/C runs.',
+    does: 'Pull air through radiator and condenser when the car is slow or stopped.',
+    works:
+      'The engine computer switches the radiator fan on by temperature. With the A/C on, it runs as well, together with a second fan for the condenser.',
     fails: 'Temperature climbs in traffic but drops at speed.',
-    check: 'Turn on the A/C with the engine running. The fan should start. Keep hands away.',
+    check: 'Turn on the A/C with the engine running. The fans should start. Keep hands away.',
+    specs: ['fuseFans'],
   },
   {
     id: 'thermostat',
@@ -463,7 +481,93 @@ export const PARTS = define([
     check: 'Look for dried coolant marks below the pump.',
   },
 
-  // Starting and charging
+  // Air conditioning and heating
+  {
+    id: 'ac-compressor',
+    name: 'A/C compressor',
+    system: 'climate',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Pumps the refrigerant around. It sucks in cold gas and pushes out hot gas under high pressure.',
+    works:
+      'The belt always turns the pulley. An electric magnet, the clutch, joins it to the pump inside. There, one spiral moves in small circles inside another. The pockets of gas between them get smaller on the way to the middle. All this takes work from the engine.',
+    fails:
+      'No cold air, a clutch that clicks on and off every few seconds, or noise that stops with the A/C off.',
+    check:
+      'Engine on, A/C on, fan on: the front plate of the pulley must turn with it. Only look, and keep away from the belt.',
+    specs: ['compressor', 'fuseCompressor'],
+  },
+  {
+    id: 'condenser',
+    name: 'Condenser',
+    system: 'climate',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Gives the heat from the cabin to the outside air. It is the flat radiator in front of the real one.',
+    works:
+      'Hot gas comes in at the top. Air cools it until it turns into a warm liquid. The bottle at the side takes water out of it and keeps a small store.',
+    fails:
+      'Stones make small holes, and leaves or dirt block the air. Then the A/C is cold on the road but not in traffic.',
+    check:
+      'Look through the grille with a light. Rinse leaves off gently with water. A high-pressure washer bends the thin fins.',
+    specs: ['refrigerant'],
+  },
+  {
+    id: 'ac-lines',
+    name: 'A/C pipes and expansion valve',
+    system: 'climate',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Carry the refrigerant between engine bay and cabin. The valve lets only a little of it through.',
+    works:
+      'The thin pipe brings warm liquid under high pressure. Behind the tiny opening of the valve the pressure drops, and the liquid gets ice cold at once. The thick pipe brings the gas back to the compressor.',
+    fails:
+      'Refrigerant leaks out slowly at a joint. With too little of it, the clutch clicks on and off and the air is hardly cold.',
+    check:
+      'Look for oily, dusty spots at the joints: oil leaks out together with the gas. Never open a joint yourself, because the gas can freeze your skin and eyes.',
+    specs: ['refrigerant'],
+  },
+  {
+    id: 'climate-box',
+    name: 'Heater and evaporator box',
+    system: 'climate',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Makes the air for the cabin cold, warm, or something between.',
+    works:
+      'All air first goes through the cold coil, where water drips out of it. Then a door sends part of the air through the heater, a small radiator with hot coolant from the engine. The temperature knob moves this door.',
+    fails:
+      'Always hot or always cold when the door sticks. A sweet smell and foggy windows when the heater leaks.',
+    check:
+      'Warm engine: turn the knob slowly from cold to hot. The air must follow. A clicking behind the dashboard points to the motor of the door.',
+  },
+  {
+    id: 'blower',
+    name: 'Cabin fan',
+    system: 'climate',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Blows air through the filter, the box and the vents. It sits below the glove box.',
+    works:
+      'A wheel like in a water mill throws the air outward. A power transistor next to it sets the speed, and the passing air cools it.',
+    fails:
+      'No air at all, or only some speeds work. Then the transistor is the first suspect. Without the fan, the A/C stays off too.',
+    check: 'Try every speed. If nothing happens, look at its fuse in the cabin box first.',
+    specs: ['fuseBlower'],
+  },
+  {
+    id: 'cabin-filter',
+    name: 'Cabin air filter',
+    system: 'climate',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Keeps dust and pollen out of the cabin and off the cold coil.',
+    works: 'Folded paper with a large surface. All air for the cabin goes through it.',
+    fails: 'Weak air although the fan is loud, a musty smell, windows that stay foggy.',
+    check: 'It is behind the glove box. Take it out and hold it against the light.',
+  },
+
+  // Electrical
   {
     id: 'battery',
     name: 'Battery',
@@ -496,6 +600,63 @@ export const PARTS = define([
     works: 'A small gear moves out, meets the large ring gear, turns it, then pulls back.',
     fails: 'One click and nothing, or grinding when you start.',
     check: 'Test the battery first. It causes most no-start problems.',
+  },
+
+  {
+    id: 'main-cables',
+    name: 'Main cables and ground',
+    system: 'electrical',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Carry the large currents: from the battery to the starter, from the alternator to the battery, and back.',
+    works:
+      'Electricity needs a way back. The minus side of the battery is bolted to the body and to the engine, so all metal of the car is the way back. That is called ground.',
+    fails:
+      'Rust at one bolt is enough: slow cranking or only a click with a good battery, lights that get dim, strange warnings.',
+    check:
+      'Look for white or green powder at the battery clamps and at the ground bolts. A workshop measures the voltage lost while the starter turns: more than 0.5 V is too much.',
+  },
+  {
+    id: 'engine-fuses',
+    name: 'Fuse box under the hood',
+    system: 'electrical',
+    layer: 'open',
+    view: 'hood',
+    does: 'Protects the large users: fuel pump, fans, headlights, A/C, engine computer.',
+    works:
+      'A fuse is a thin strip of metal that melts first when the current is too high. A relay is a switch: a small current moves it, and it lets a large one through.',
+    fails: 'One thing stops working completely, or the engine turns but does not start.',
+    check:
+      'Ignition off. The lid names every place. Pull the fuse and look at the strip. Replace it only with the same number of amps. If it melts again, look for the reason.',
+    specs: ['fusePump', 'fuseCompressor', 'fuseFans', 'fuseLowBeam'],
+  },
+  {
+    id: 'cabin-fuses',
+    name: 'Fuse box in the cabin',
+    system: 'electrical',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Protects the cabin: fan, lamps, sockets, wipers, windows. It is under the dashboard, left of the pedals.',
+    works:
+      'Some circuits stay on when the car is parked, for the clock, the alarm and the locks. They need very little.',
+    fails:
+      'If something else stays on too, the battery is empty after a night or a few days of standing.',
+    check:
+      'Unplug everything from the sockets first. With a meter at the battery, pull one fuse after the other: when the current drops, you have found the circuit.',
+    specs: ['fuseBlower', 'fuseLamps', 'fuseSocket'],
+  },
+  {
+    id: 'engine-computer',
+    name: 'Engine computer',
+    system: 'electrical',
+    layer: 'open',
+    view: 'hood',
+    does: 'Decides about fuel, spark, idle speed, fans and A/C, and stores the codes. Its place here is an estimate.',
+    works:
+      'It reads all sensors, many times per second, and compares them with maps in its memory. When a value cannot be right, it stores a code and switches the check engine light on.',
+    fails: 'Very rarely. Bad plugs, water or low voltage cause most of its strange behaviour.',
+    check:
+      'Test battery, grounds and plugs first. A new computer is the last thing to buy, and it must be programmed for the car.',
   },
 
   // Wheels, brakes, steering
@@ -789,9 +950,11 @@ export const PARTS = define([
     layer: 'shell',
     view: 'outside',
     does: 'Let you see and be seen.',
-    works: 'The brake lights come on with the pedal, the white reverse lights with R.',
+    works:
+      'Each headlight has its own fuse, so that both never go dark together. The brake lights come on with the pedal, the white reverse lights with R.',
     fails: 'A dark lamp, or one much brighter than the other after replacing a bulb.',
     check: 'Park close to a wall in the dark and look at the reflections, brake lights too.',
+    specs: ['fuseLowBeam'],
   },
   {
     id: 'windows',

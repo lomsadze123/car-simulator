@@ -34,4 +34,10 @@ describe('isStill', () => {
     expect(isStill({ ...snapshot(createSim()), speed: 3 })).toBe(false);
     expect(isStill({ ...snapshot(createSim()), speed: -3 })).toBe(false);
   });
+
+  it('is false while the cabin fan or the second radiator fan turns', () => {
+    const live = snapshot(createSim());
+    expect(isStill({ ...live, climate: { ...live.climate, air: 0.5 } })).toBe(false);
+    expect(isStill({ ...live, climate: { ...live.climate, fan: true } })).toBe(false);
+  });
 });
