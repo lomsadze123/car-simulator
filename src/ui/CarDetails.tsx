@@ -43,11 +43,11 @@ export function CarDetails() {
         </label>
       </div>
       <ul className="campaigns">
-        {campaignsFor(built).map(({ id, name, covers, source }) => (
+        {campaignsFor(built).map(({ id, name, covers, only, source }) => (
           <li key={id}>
             <strong>{name}</strong>
             <span>
-              {COVERS[covers]} <SourceLink id={source} />
+              {COVERS[covers]} {covers !== 'no' && only} <SourceLink id={source} />
             </span>
           </li>
         ))}

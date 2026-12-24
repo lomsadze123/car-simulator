@@ -246,6 +246,35 @@ export const PARTS = define([
     check: 'Confirm the CVT software update was done, then compare target and real pressure.',
   },
   {
+    id: 'cvt-hoses',
+    name: 'CVT fluid cooler and hoses',
+    system: 'cvt',
+    layer: 'open',
+    view: 'under',
+    does: 'Keeps the CVT fluid at the right temperature.',
+    works:
+      'Engine coolant and CVT fluid pass each other in a small metal block on the front of the CVT. On a cold morning the coolant warms the fluid, later it takes heat away. Two hoses carry fluid, two carry coolant. Some cars have a second cooler with two more hoses. It is not shown.',
+    fails:
+      'A hose clamp that was left open at the factory lets the hose slip off. Fluid runs out, the car shakes, then it loses drive. This is safety recall SR-16-005.',
+    check:
+      'A dealer looks at 6 clamps (10 with the second cooler) from below, for free. At home, look for fresh spots under the front left.',
+    specs: ['cvtFluid'],
+  },
+  {
+    id: 'range-switch',
+    name: 'Gear selector switch',
+    system: 'cvt',
+    layer: 'open',
+    view: 'hood',
+    does: 'Tells the CVT computer whether you selected P, R, N or D.',
+    works:
+      'The cable from the gear lever turns a small arm on the CVT. The switch under the arm closes one contact for each position. Its place and shape here are an estimate.',
+    fails:
+      'The signal can drop out for a moment. The computer believes you moved from N to D and holds the engine back: the car hesitates, then pulls. This is safety recall SR-16-006.',
+    check:
+      'Ask a dealer if the SR-16-006 software was installed. It ignores the short dropouts. Also check, with your foot on the brake, that the engine starts in P and N only.',
+  },
+  {
     id: 'differential',
     name: 'Final drive and differential',
     system: 'cvt',
@@ -478,41 +507,161 @@ export const PARTS = define([
     view: 'outside',
     does: 'Carry the car and pass every push, stop and turn to the road.',
     works: 'Only the front wheels are driven on this car.',
-    fails: 'Vibration that grows with road speed (balance), or a hum from uneven wear.',
-    check: 'Check pressure when cold, using the sticker in the driver door opening.',
+    fails:
+      'Shaking at one range of speed (balance), a car that drifts to one side (low tire), or a hum from uneven wear.',
+    check:
+      'Check pressure when cold, using the sticker in the driver door opening. Compare the wear on the inner and outer edge of each tire.',
   },
   {
-    id: 'brakes',
-    name: 'Brakes',
+    id: 'front-brakes',
+    name: 'Front brakes',
     system: 'chassis',
     layer: 'inside',
     view: 'under',
-    does: 'Slow the car by turning movement into heat.',
-    works: 'Fluid pressure from the pedal squeezes pads against the discs.',
-    fails: 'Squeal, grinding, or a pulsing pedal when braking.',
-    check: 'Look at pad thickness through the wheel. Grinding means have it checked now.',
+    does: 'Do most of the stopping, usually about two thirds of it. Speed turns into heat here.',
+    works:
+      'Fluid pushes one piston against the inner pad. The caliper can slide, so the same push pulls the outer pad from the other side. Air blows through the gaps inside the disc and carries the heat away. The space between pads and disc is drawn larger than real.',
+    fails:
+      'Squeal and later grinding from worn pads. A pedal that shakes while braking from an uneven disc.',
+    check:
+      'Look at the outer pad through the wheel. Many workshops replace pads at 3 mm of lining. The inner pad often wears first, so have the wheel taken off once in a while.',
+    specs: ['frontDisc', 'brakeFluid'],
   },
   {
-    id: 'suspension',
-    name: 'Springs and shock absorbers',
+    id: 'rear-brakes',
+    name: 'Rear brakes with parking brake',
     system: 'chassis',
     layer: 'inside',
     view: 'under',
-    does: 'Keep the tires on the road and the ride smooth.',
-    works: 'Springs take the bump. Shock absorbers stop the bouncing afterwards.',
-    fails: 'Clunks over bumps, bouncing, or uneven tire wear.',
-    check: 'Look for oil on the shock absorbers and worn rubber in the links.',
+    does: 'Help the front brakes, and hold the parked car.',
+    works:
+      'The pedal uses fluid, like at the front. The parking brake uses a cable: it turns a small lever on the caliper, and a shaft inside presses the same piston out. That shaft also adjusts itself as the pads wear.',
+    fails:
+      'Safety recall SR-18-002: water gets into the caliper and the shaft rusts. Then the brake sticks and gets hot, or the parking brake no longer holds. On cars built from 9 August 2014, the self-adjusting can fail too.',
+    check:
+      'After a drive with little braking, hold your hand near each rear wheel, without touching. Both should be about equally warm. A dealer checks both calipers for free if the recall is still open.',
+    specs: ['rearDisc', 'brakeFluid'],
+  },
+  {
+    id: 'brake-booster',
+    name: 'Brake booster and master cylinder',
+    system: 'chassis',
+    layer: 'open',
+    view: 'hood',
+    does: 'Makes your foot several times stronger and turns its push into fluid pressure.',
+    works:
+      'The engine sucks air out of the large round can. When you press the pedal, outside air enters on one side only and pushes with you. With the engine off, the stored vacuum is enough for two or three presses.',
+    fails: 'A very hard pedal and little braking, often with a hiss. Or a pedal that slowly sinks.',
+    check:
+      'Engine off: press the pedal five times, then keep your foot on it and start the engine. The pedal should go down a little by itself. The fluid must be between the marks on the tank.',
+    specs: ['brakeFluid', 'brakeFluidBoils'],
+  },
+  {
+    id: 'brake-lines',
+    name: 'Brake lines and ABS unit',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Carry the pressure to all four wheels. ABS keeps the wheels turning in a hard stop, so you can still steer.',
+    works:
+      'Steel pipes run under the floor, and rubber hoses let the wheels move. There are two separate halves, so one leak cannot take all of the brakes. When a wheel is about to stop turning, ABS lets some pressure go, many times per second.',
+    fails: 'A soft or sinking pedal, wet spots at a wheel, the red brake light or the ABS light.',
+    check:
+      'Look for wet or cracked hoses behind the front wheels. A workshop can measure the boiling point of the fluid in a minute.',
+    specs: ['brakeFluid', 'brakeFluidBoils'],
+  },
+  {
+    id: 'wheel-hubs',
+    name: 'Wheel hubs and bearings',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Hold the wheels, and let them turn with almost no friction.',
+    works:
+      'The wheel and the brake disc are bolted to the hub. The hub turns on two rows of steel balls inside a housing. At the front, that housing also turns when you steer, and the drive shaft goes through the middle.',
+    fails: 'A hum that rises with road speed, or a wheel that can be rocked.',
+    check:
+      'On an empty road, note if the hum changes in a long bend. A workshop lifts the car, turns each wheel by hand and rocks it.',
+  },
+  {
+    id: 'front-suspension',
+    name: 'Front struts and lower arms',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Let each front wheel move up and down, and keep the tire on the road.',
+    works:
+      'Each strut is a spring with a shock absorber inside. The spring takes the bump, and oil squeezed through small holes stops the bouncing. A lower arm holds the bottom of the wheel in place, and a ball joint at its end lets the wheel steer.',
+    fails: 'Bouncing after bumps, clunks, or uneven tire wear.',
+    check:
+      'Push one corner of the car down hard and let go: it should come up and stop. Look for wet oil on the struts. A thin film can be normal.',
+  },
+  {
+    id: 'rear-suspension',
+    name: 'Rear springs and links',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Let each rear wheel move by itself, and keep it pointing straight ahead.',
+    works:
+      'Several links hold each wheel: one runs forward, the others run to the middle of the car. Spring and shock absorber stand apart from each other, which leaves more room for the trunk.',
+    fails: 'Clunks from the back, a car that hangs low, or rear tires that wear on one edge.',
+    check: 'Look for cracked rubber where the links are bolted, and for wet shock absorbers.',
+  },
+  {
+    id: 'stabilizer-bars',
+    name: 'Stabilizer bars',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Keep the body more level in bends.',
+    works:
+      'A steel bar joins the left and right wheel. When one wheel goes up more than the other, the bar is twisted and pushes back. When both go up together, it only turns along and does nothing. A small link joins each end to the strut.',
+    fails: 'Knocking on small bumps at low speed, from a worn link or its rubber.',
+    check:
+      'With the car parked and the wheels turned, shake each link by hand. It must not rattle.',
+  },
+  {
+    id: 'cross-member',
+    name: 'Front cross member',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'A strong steel frame under the engine. It holds both lower arms, the steering rack and the rear engine mount.',
+    works:
+      'All forces from the front wheels go through it into the body: braking, bends and bumps.',
+    fails:
+      'Two safety recalls: in states with salted winter roads it can rust through, until a lower arm comes off and the wheel is no longer held. Mitsubishi names no warning before that.',
+    check:
+      'Look up your VIN for SR-20-003 and SR-21-001. The recalls only cover cars that were ever registered in those states. A dealer looks at it and protects or replaces it for free.',
   },
   {
     id: 'steering-rack',
-    name: 'Steering rack',
+    name: 'Steering rack and tie rods',
     system: 'chassis',
     layer: 'inside',
     view: 'under',
     does: 'Turns steering wheel movement into left and right movement of the front wheels.',
-    works: 'A small gear on the steering shaft slides a toothed bar sideways.',
-    fails: 'Play in the wheel, knocks, or heavy steering.',
-    check: 'With the car parked, rock the wheel gently and feel for a loose point.',
+    works:
+      'A small gear on the steering shaft slides a toothed bar sideways. A tie rod at each end pushes or pulls an arm on the wheel. The inner wheel turns more, because it drives the smaller circle.',
+    fails: 'A car that wanders, play in the steering wheel, or knocks when you turn.',
+    check:
+      'Engine on, wheels straight, car parked: turn the steering wheel gently left and right. The wheels should follow at once. Look for torn rubber boots too.',
+    specs: ['steeringAngle', 'steeringPlay', 'turningCircle'],
+  },
+  {
+    id: 'steering-column',
+    name: 'Steering column and power steering motor',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Joins the steering wheel with the rack, and adds the force of an electric motor.',
+    works:
+      'A sensor feels how hard you twist the shaft. A computer then lets the motor push in the same direction through a small gear. It helps most when parking and least at high speed. There is no belt, pump or fluid.',
+    fails: 'The steering lamp comes on and the steering wheel gets heavy. You can still steer.',
+    check:
+      'Turn the wheel from side to side with the engine off, then with the engine on. It must get much lighter.',
+    specs: ['steeringForce', 'steeringPlay'],
   },
 
   // Cabin
@@ -534,8 +683,9 @@ export const PARTS = define([
     layer: 'inside',
     view: 'cabin',
     does: 'Steers the car and holds the horn and driver airbag.',
-    works: 'A shaft links it to the steering rack.',
-    fails: 'Shaking at speed often comes from wheel balance. Shaking on braking, from the discs.',
+    works: 'A shaft links it to the steering rack. An electric motor on that shaft helps you.',
+    fails:
+      'Shaking at speed often comes from wheel balance. Shaking on braking, from the discs. Clicks or creaks from the wheel itself often come from a plastic part behind it that needs grease.',
     check: 'Note the speed when it shakes and if braking changes it.',
   },
   {
@@ -548,6 +698,19 @@ export const PARTS = define([
     works: 'It tells the CVT which clutch to use. Ratio changes happen by themselves.',
     fails: 'A thump when selecting D or R can point to mounts or CVT pressure.',
     check: 'Hold the brake, move from P to D, and feel how fast and smooth it takes up.',
+  },
+  {
+    id: 'parking-brake',
+    name: 'Parking brake lever',
+    system: 'cabin',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Holds the parked car, so that P does not carry all of the weight.',
+    works:
+      'The lever pulls two cables under the floor, one to each rear brake. It needs no fluid and no engine, so it also helps in an emergency.',
+    fails: 'The lever comes up further than before, or the car moves on a slope.',
+    check:
+      'On a gentle slope with nobody around: foot on the brake, lever up, select N, then slowly take your foot off. The car must stand. Keep your foot over the brake.',
   },
   {
     id: 'pedals',

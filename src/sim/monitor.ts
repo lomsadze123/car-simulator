@@ -8,14 +8,16 @@ import type { Code, Sim } from './state';
 const WINDOW = 20;
 const COPYING = 0.6;
 
-function store(sim: Sim, code: Code): void {
-  if (!sim.codes.includes(code)) sim.codes.push(code);
+function store(codes: Code[], code: Code): void {
+  if (!codes.includes(code)) codes.push(code);
 }
 
 export function stepMonitor(sim: Sim, speedKmh: number): void {
   watchCatalyst(sim, speedKmh);
   watchMisfires(sim);
+  watchMixture(sim);
   watchBelt(sim);
+  watchLockup(sim);
 }
 
 /** P0421: does the rear sensor move as much as the front one? Then nothing is being stored. */
@@ -38,7 +40,7 @@ function watchCatalyst(sim: Sim, speedKmh: number): void {
 
   monitor.catalystIndex = monitor.rearTravel / Math.max(monitor.frontTravel, 0.01);
   monitor.failures = monitor.catalystIndex > COPYING ? monitor.failures + 1 : 0;
-  if (monitor.failures >= 2) store(sim, 'P0421');
+  if (monitor.failures >= 2) store(sim.codes, 'P0421');
   monitor.time = 0;
   monitor.frontTravel = 0;
   monitor.rearTravel = 0;
@@ -48,9 +50,26 @@ function watchMisfires(sim: Sim): void {
   const { monitor, engine } = sim;
   monitor.misfireWindow += DT;
   if (monitor.misfireWindow < 10) return;
-  if (engine.misfires - monitor.misfiresAtStart > 30) store(sim, 'P0302');
+  if (engine.misfires - monitor.misfiresAtStart > 30) store(sim.codes, 'P0302');
   monitor.misfireWindow = 0;
   monitor.misfiresAtStart = engine.misfires;
+}
+
+/** P0171: is there still too much air, although the computer adds all the fuel it may? */
+function watchMixture({ monitor, exhaust, codes }: Sim): void {
+  if (!exhaust.closedLoop) return;
+  const change = exhaust.sensedLambda > 1.03 ? DT : -DT / 2;
+  monitor.leanTime = Math.max(0, monitor.leanTime + change);
+  if (monitor.leanTime > 8) store(codes, 'P0171');
+}
+
+/** P0741: do both sides of the closed lock-up clutch turn at different speeds? */
+function watchLockup({ cvt, engine, codes, time }: Sim): void {
+  if (cvt.lockup === 1 && Math.abs(engine.rpm - cvt.turbineRpm) > 30) {
+    cvt.lockSlipTime += DT;
+    cvt.lastLockSlip = time;
+  }
+  if (cvt.lockSlipTime > 2) store(codes, 'P0741');
 }
 
 function watchBelt(sim: Sim): void {
@@ -59,5 +78,5 @@ function watchBelt(sim: Sim): void {
     cvt.slipTime += DT;
     cvt.lastSlip = sim.time;
   }
-  if (cvt.slipTime > 0.4) store(sim, 'P0776');
+  if (cvt.slipTime > 0.4) store(sim.codes, 'P0776');
 }

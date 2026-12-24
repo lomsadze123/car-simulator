@@ -38,14 +38,14 @@ export const FLOWS: readonly Flow[] = [
     id: 'coolant',
     name: 'Coolant',
     color: '#0a55c0',
-    carriers: ['radiator', 'engine-block', 'cylinder-head'],
+    carriers: ['radiator', 'engine-block', 'cylinder-head', 'cvt-hoses'],
     actors: ['water-pump', 'thermostat', 'cooling-fan'],
   },
   {
     id: 'oil',
     name: 'Oil',
     color: '#8c4a00',
-    carriers: ['engine-block', 'cylinder-head', 'oil-pan', 'cvt-case', 'cvt-pulleys'],
+    carriers: ['engine-block', 'cylinder-head', 'oil-pan', 'cvt-case', 'cvt-pulleys', 'cvt-hoses'],
     actors: ['crankshaft', 'camshafts', 'valve-body'],
   },
   {
@@ -62,6 +62,13 @@ export const FLOWS: readonly Flow[] = [
       'differential',
       'drive-shafts',
     ],
+  },
+  {
+    id: 'brake',
+    name: 'Brake fluid',
+    color: '#00c9ae',
+    carriers: ['brake-booster'],
+    actors: ['brake-lines', 'front-brakes', 'rear-brakes', 'pedals'],
   },
 ];
 

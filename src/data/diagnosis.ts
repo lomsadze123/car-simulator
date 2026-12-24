@@ -11,6 +11,8 @@ export const SYMPTOM_GROUPS = [
   { id: 'lights', name: 'Warning lights' },
   { id: 'codes', name: 'Stored codes' },
   { id: 'driving', name: 'While driving' },
+  { id: 'braking', name: 'Brakes' },
+  { id: 'steering', name: 'Steering and ride' },
   { id: 'standing', name: 'Standing still' },
   { id: 'starting', name: 'Starting and temperature' },
   { id: 'sounds', name: 'Sounds and spots' },
@@ -18,6 +20,8 @@ export const SYMPTOM_GROUPS = [
 export type SymptomGroup = (typeof SYMPTOM_GROUPS)[number]['id'];
 
 const STOP = 'Stop safely as soon as you can and switch the engine off.';
+const NO_STEERING = 'Do not drive until the front axle is checked. Have the car towed.';
+const NO_BRAKES = 'Do not drive until the brakes are checked. Have the car towed.';
 
 export const SYMPTOM_IDS = [
   'light-steady',
@@ -26,6 +30,9 @@ export const SYMPTOM_IDS = [
   'light-oil',
   'light-battery',
   'light-cvt',
+  'light-brake',
+  'light-steering',
+  'light-tire',
   'P0421',
   'P0300',
   'P0171',
@@ -39,6 +46,21 @@ export const SYMPTOM_IDS = [
   'hesitation',
   'rpm-flare',
   'weak',
+  'pedal-soft',
+  'pedal-hard',
+  'brake-pulse',
+  'brake-squeal',
+  'wheel-hot',
+  'park-weak',
+  'steer-heavy',
+  'steer-loose',
+  'pull-side',
+  'pull-braking',
+  'shake-speed',
+  'clunk-bumps',
+  'bouncing',
+  'click-turning',
+  'hum-speed',
   'shake-in-d',
   'shake-always',
   'thump',
@@ -83,6 +105,14 @@ export const SYMPTOMS: readonly Symptom[] = [
   },
   { id: 'light-battery', group: 'lights', name: 'Battery light with the engine running' },
   { id: 'light-cvt', group: 'lights', name: 'Transmission warning' },
+  {
+    id: 'light-brake',
+    group: 'lights',
+    name: 'Red brake light with the parking brake down',
+    alert: `One half of the brakes may be empty. ${NO_BRAKES}`,
+  },
+  { id: 'light-steering', group: 'lights', name: 'Steering light' },
+  { id: 'light-tire', group: 'lights', name: 'Tire pressure light' },
 
   { id: 'P0421', group: 'codes', name: 'P0421: warm-up catalyst works poorly' },
   { id: 'P0300', group: 'codes', name: 'P0300 to P0304: misfire' },
@@ -98,6 +128,43 @@ export const SYMPTOMS: readonly Symptom[] = [
   { id: 'hesitation', group: 'driving', name: 'Car waits for a moment, then pulls' },
   { id: 'rpm-flare', group: 'driving', name: 'Engine speed jumps up, but the car does not' },
   { id: 'weak', group: 'driving', name: 'Weak pull' },
+
+  {
+    id: 'pedal-soft',
+    group: 'braking',
+    name: 'Brake pedal is soft or sinks',
+    alert: `The brakes can fail. ${NO_BRAKES}`,
+  },
+  {
+    id: 'pedal-hard',
+    group: 'braking',
+    name: 'Brake pedal is very hard, car hardly slows down',
+    alert: `Press with all your strength to stop. ${NO_BRAKES}`,
+  },
+  { id: 'brake-pulse', group: 'braking', name: 'Pedal or steering wheel shakes while braking' },
+  { id: 'brake-squeal', group: 'braking', name: 'Squeal or grinding while braking' },
+  { id: 'wheel-hot', group: 'braking', name: 'One wheel gets hot, or a burning smell' },
+  { id: 'park-weak', group: 'braking', name: 'Parking brake comes up far or does not hold' },
+
+  { id: 'steer-heavy', group: 'steering', name: 'Steering wheel is suddenly heavy' },
+  {
+    id: 'steer-loose',
+    group: 'steering',
+    name: 'Steering feels loose, car wanders',
+    alert: `A worn joint can come apart, and then the wheel is no longer steered. ${NO_STEERING}`,
+  },
+  { id: 'pull-side', group: 'steering', name: 'Car drifts to one side on a flat road' },
+  {
+    id: 'pull-braking',
+    group: 'steering',
+    name: 'Car pulls to one side while braking',
+    alert: `A brake or a part that holds the wheel can be failing. ${NO_STEERING}`,
+  },
+  { id: 'shake-speed', group: 'steering', name: 'Steering wheel shakes at one range of speed' },
+  { id: 'clunk-bumps', group: 'steering', name: 'Knocking over small bumps' },
+  { id: 'bouncing', group: 'steering', name: 'Car keeps bouncing after a bump' },
+  { id: 'click-turning', group: 'steering', name: 'Clicking in tight turns' },
+  { id: 'hum-speed', group: 'steering', name: 'Hum that rises with road speed' },
 
   { id: 'shake-in-d', group: 'standing', name: 'Shaking in D that stops in N' },
   { id: 'shake-always', group: 'standing', name: 'Shaking in D and in N' },
@@ -125,6 +192,7 @@ export const CAUSE_IDS = [
   'cvt-fluid-low',
   'mount-worn',
   'misfire',
+  'cv-joint-worn',
   'belt-worn',
   'converter',
   'exhaust-leak',
@@ -139,6 +207,21 @@ export const CAUSE_IDS = [
   'alternator-weak',
   'starter-worn',
   'oil-low',
+  'caliper-stuck',
+  'park-adjuster',
+  'brake-fluid-old',
+  'pads-worn',
+  'disc-warped',
+  'brake-leak',
+  'booster-leak',
+  'tire-low',
+  'wheel-unbalanced',
+  'stabilizer-link',
+  'tie-rod-worn',
+  'shocks-worn',
+  'wheel-bearing',
+  'eps-dead',
+  'cross-member-rust',
 ] as const;
 export type CauseId = (typeof CAUSE_IDS)[number];
 
@@ -171,7 +254,8 @@ export const CAUSES: Record<CauseId, Cause> = {
   },
   'range-switch': {
     name: 'Gear selector switch loses its signal',
-    part: 'cvt-case',
+    part: 'range-switch',
+    fault: 'range-switch',
     what: 'The computer thinks you just moved from N to D, so it cuts engine torque for a moment.',
     urgency: 'soon',
     advice:
@@ -180,7 +264,8 @@ export const CAUSES: Record<CauseId, Cause> = {
   },
   'cvt-fluid-low': {
     name: 'CVT fluid leaking from a hose',
-    part: 'cvt-case',
+    part: 'cvt-hoses',
+    fault: 'cvt-fluid-low',
     what: 'A hose clamp may have been left open at the factory. With little fluid, the car can shake and then lose drive.',
     urgency: 'soon',
     advice:
@@ -206,6 +291,16 @@ export const CAUSES: Record<CauseId, Cause> = {
       'Fix it before anything on the catalyst, because it can ruin a new one too. Spark plugs and coils come first.',
     source: 'catalystGuide',
   },
+  'cv-joint-worn': {
+    name: 'Worn axle joint',
+    part: 'drive-shafts',
+    fault: 'cv-joint-worn',
+    what: 'The rollers inside a drive shaft joint catch in worn grooves while the engine pulls.',
+    urgency: 'soon',
+    advice:
+      'It feels a lot like CVT shudder, but a drive shaft costs far less than a CVT. Have both shafts checked before anyone opens the transmission.',
+    source: 'practice',
+  },
   'belt-worn': {
     name: 'Worn CVT belt or pulleys',
     part: 'cvt-pulleys',
@@ -219,6 +314,7 @@ export const CAUSES: Record<CauseId, Cause> = {
   converter: {
     name: 'Torque converter clutch shudders',
     part: 'torque-converter',
+    fault: 'converter-shudder',
     what: 'The clutch that locks the converter slips and grabs at light throttle.',
     urgency: 'soon',
     advice: 'Have the CVT fluid and software checked before anyone opens the transmission.',
@@ -256,6 +352,7 @@ export const CAUSES: Record<CauseId, Cause> = {
   'intake-leak': {
     name: 'Air leak at the intake',
     part: 'intake-manifold',
+    fault: 'intake-leak',
     what: 'Air gets in that the computer did not measure, so the mixture has too little fuel.',
     urgency: 'can-wait',
     advice: 'Often only a cracked hose or a loose clamp.',
@@ -273,6 +370,7 @@ export const CAUSES: Record<CauseId, Cause> = {
   'coolant-low': {
     name: 'Low coolant or a leak',
     part: 'radiator',
+    fault: 'coolant-low',
     what: 'Too little coolant cannot carry the heat away.',
     urgency: 'stop',
     advice: 'Do not drive until it is filled and the leak is found. Check only with a cold engine.',
@@ -281,6 +379,7 @@ export const CAUSES: Record<CauseId, Cause> = {
   'fan-dead': {
     name: 'Cooling fan does not run',
     part: 'cooling-fan',
+    fault: 'fan-dead',
     what: 'In slow traffic, nothing pulls air through the radiator.',
     urgency: 'stop',
     advice:
@@ -308,6 +407,7 @@ export const CAUSES: Record<CauseId, Cause> = {
   'alternator-weak': {
     name: 'Alternator does not charge',
     part: 'alternator',
+    fault: 'alternator-weak',
     what: 'The car runs on the battery alone until it is empty.',
     urgency: 'soon',
     advice: 'The engine can stop while driving when the battery is empty. Check the belt first.',
@@ -316,6 +416,7 @@ export const CAUSES: Record<CauseId, Cause> = {
   'starter-worn': {
     name: 'Worn starter motor',
     part: 'starter',
+    fault: 'starter-worn',
     what: 'It clicks or turns slowly although the battery is good.',
     urgency: 'can-wait',
     advice: 'Test battery and clamps first. They are the cause far more often.',
@@ -324,11 +425,158 @@ export const CAUSES: Record<CauseId, Cause> = {
   'oil-low': {
     name: 'Low oil level or pressure',
     part: 'oil-pan',
+    fault: 'oil-low',
     what: 'Bearings run dry and are damaged quickly.',
     urgency: 'stop',
     advice:
       'Do not restart until the level is checked. If the level is good and the light stays on, have it towed.',
     source: 'practice',
+  },
+  'caliper-stuck': {
+    name: 'Rear brake caliper sticks',
+    part: 'rear-brakes',
+    fault: 'caliper-stuck',
+    what: 'Water got into the caliper and its parking brake shaft rusts. The pads keep rubbing on the disc.',
+    urgency: 'soon',
+    advice:
+      'This is safety recall SR-18-002 for cars built from July 2012 to November 2015. A dealer checks both calipers for free. Do not pay for new ones before that.',
+    source: 'recallCaliper',
+  },
+  'park-adjuster': {
+    name: 'Parking brake does not adjust itself',
+    part: 'rear-brakes',
+    fault: 'park-adjuster',
+    what: 'A scratched part in the rear caliper no longer takes up the space that worn pads leave.',
+    urgency: 'soon',
+    advice:
+      'Part of safety recall SR-18-002 for cars built from 9 August 2014. Until it is checked, park on flat ground, in P, with the lever up.',
+    source: 'recallCaliper',
+  },
+  'brake-fluid-old': {
+    name: 'Old brake fluid',
+    part: 'brake-lines',
+    fault: 'brake-fluid-old',
+    what: 'The fluid took up water. In hot brakes it boils, and the pedal goes soft.',
+    urgency: 'soon',
+    advice:
+      'Fresh DOT 4 fluid is one of the cheapest brake jobs. Until then, go down long hills slowly, so that the brakes stay cool.',
+    source: 'fluidStandard',
+  },
+  'pads-worn': {
+    name: 'Worn front brake pads',
+    part: 'front-brakes',
+    fault: 'pads-worn',
+    what: 'The lining is used up. A small tab squeals first, then steel grinds on the disc.',
+    urgency: 'soon',
+    advice:
+      'Squeal: replace the pads soon. Grinding: do it now, because each stop cuts into the disc.',
+    source: 'practice',
+  },
+  'disc-warped': {
+    name: 'Uneven front brake disc',
+    part: 'front-brakes',
+    fault: 'disc-warped',
+    what: 'The thickness of the disc changes around its edge, so the brake grabs once in every turn.',
+    urgency: 'can-wait',
+    advice:
+      'Have the disc measured before you buy one. Rust or old pad material can feel the same.',
+    source: 'practice',
+  },
+  'brake-leak': {
+    name: 'Brake fluid leaks',
+    part: 'brake-lines',
+    fault: 'brake-leak',
+    what: 'A hose, a pipe or a seal lets fluid out. When one half is empty, only half of the brakes work.',
+    urgency: 'stop',
+    advice: 'Do not drive, and do not just fill it up. Have it towed and the leak repaired.',
+    source: 'practice',
+  },
+  'booster-leak': {
+    name: 'Brake booster does not help',
+    part: 'brake-booster',
+    fault: 'booster-leak',
+    what: 'The booster or its vacuum hose leaks, so only your foot pushes.',
+    urgency: 'stop',
+    advice: 'Do not drive. Have the vacuum hose checked first: it is far cheaper than the booster.',
+    source: 'practice',
+  },
+  'tire-low': {
+    name: 'Low tire',
+    part: 'wheels',
+    fault: 'tire-low',
+    what: 'One tire has lost air. It gets hot inside and can burst at speed.',
+    urgency: 'soon',
+    advice:
+      'Fill it before you drive on. If it is low again after a few days, look for a nail. Most tires can be repaired.',
+    source: 'practice',
+  },
+  'wheel-unbalanced': {
+    name: 'Wheel out of balance',
+    part: 'wheels',
+    fault: 'wheel-unbalanced',
+    what: 'One side of a wheel is heavier, and pushes once in every turn.',
+    urgency: 'can-wait',
+    advice: 'Balancing is cheap. Clean mud or snow out of the wheels first: that alone can do it.',
+    source: 'practice',
+  },
+  'stabilizer-link': {
+    name: 'Worn stabilizer link',
+    part: 'stabilizer-bars',
+    fault: 'stabilizer-link',
+    what: 'The small rod between bar and strut is loose and knocks.',
+    urgency: 'can-wait',
+    advice: 'A cheap part. Replace it on both sides, because the other one is just as old.',
+    source: 'practice',
+  },
+  'tie-rod-worn': {
+    name: 'Loose tie rod end',
+    part: 'steering-rack',
+    fault: 'tie-rod-worn',
+    what: 'The ball joint that steers the wheel has a gap. In the worst case it comes apart.',
+    urgency: 'stop',
+    advice:
+      'Do not drive until it is checked. The wheels must be aligned after the repair, or the new tires wear out quickly.',
+    source: 'practice',
+  },
+  'shocks-worn': {
+    name: 'Worn shock absorbers',
+    part: 'front-suspension',
+    fault: 'shocks-worn',
+    what: 'They no longer stop the bouncing, so the tires lose touch with the road.',
+    urgency: 'soon',
+    advice:
+      'The way to stop gets longer on a rough road. Always replace both sides of one axle. A thin film of oil alone is no proof.',
+    source: 'practice',
+  },
+  'wheel-bearing': {
+    name: 'Worn wheel bearing',
+    part: 'wheel-hubs',
+    fault: 'wheel-bearing',
+    what: 'The steel balls inside the hub run over worn spots.',
+    urgency: 'soon',
+    advice:
+      'Have it done within weeks, not months. Swap the tires front to back first: uneven tires make the same sound.',
+    source: 'practice',
+  },
+  'eps-dead': {
+    name: 'Power steering motor or its computer',
+    part: 'steering-column',
+    fault: 'eps-dead',
+    what: 'The electric motor on the steering column no longer helps.',
+    urgency: 'soon',
+    advice:
+      'You can still steer, with much more force. Have battery and charging tested first: low voltage switches the motor off too. Mitsubishi replaces motor and computer together.',
+    source: 'steeringBulletin',
+  },
+  'cross-member-rust': {
+    name: 'Rusty front cross member',
+    part: 'cross-member',
+    fault: 'cross-member-rust',
+    what: 'Rust weakens the frame that holds the lower arms. An arm can come off while you drive.',
+    urgency: 'stop',
+    advice:
+      'Safety recalls SR-20-003 and SR-21-001 cover cars that were ever registered in a state with salted winter roads. A dealer protects or replaces it for free. If you see deep rust or holes, do not drive.',
+    source: 'recallCrossMember',
   },
 };
 
@@ -413,6 +661,46 @@ export const RULES: readonly (readonly [SymptomId, CauseId, number, string])[] =
   ['spots', 'cvt-fluid-low', SOME, 'Look at the front left, where the CVT hoses are.'],
   ['spots', 'coolant-low', SOME, 'Coolant smells sweet.'],
   ['spots', 'oil-low', SOME, 'Engine oil is brown to black.'],
+
+  ['light-brake', 'brake-leak', STRONG, 'The light means that brake fluid is missing.'],
+  ['light-brake', 'pads-worn', SOME, 'Worn pads make the fluid level sink slowly.'],
+  ['pedal-soft', 'brake-leak', STRONG, 'Pressure is lost where fluid gets out.'],
+  ['pedal-soft', 'brake-fluid-old', SOME, 'Fits if it happens on long hills, with hot brakes.'],
+  ['pedal-hard', 'booster-leak', STRONG, 'Without the booster, only your foot pushes.'],
+  ['brake-pulse', 'disc-warped', STRONG, 'The brake grabs once in every turn of the wheel.'],
+  ['brake-squeal', 'pads-worn', STRONG, 'Pads have a small tab that squeals when they are thin.'],
+  ['brake-squeal', 'caliper-stuck', SOME, 'Pads that always rub can squeal too.'],
+  ['wheel-hot', 'caliper-stuck', STRONG, 'Pads that do not let go heat this one wheel.'],
+  ['park-weak', 'park-adjuster', STRONG, 'The recall describes exactly this.'],
+  ['park-weak', 'caliper-stuck', SOME, 'A rusty shaft can also make the parking brake weak.'],
+  ['weak', 'caliper-stuck', SOME, 'A brake that does not let go holds the car back.'],
+  ['harsh-pull', 'caliper-stuck', LITTLE, 'A brake that sticks makes pulling away heavy.'],
+  ['spots', 'brake-leak', SOME, 'Look at the inner side of each wheel.'],
+
+  ['shudder-low', 'cv-joint-worn', SOME, 'A worn joint shakes while the engine pulls hard.'],
+  ['harsh-pull', 'cv-joint-worn', LITTLE, 'A joint that catches makes pulling away rough.'],
+  ['click-turning', 'cv-joint-worn', STRONG, 'The outer joint bends most in tight turns.'],
+  ['light-steering', 'eps-dead', STRONG, 'The light means that the motor was switched off.'],
+  ['steer-heavy', 'eps-dead', STRONG, 'Without the motor, only your arms turn the wheels.'],
+  ['steer-heavy', 'alternator-weak', SOME, 'With low voltage, the motor switches off.'],
+  ['steer-heavy', 'tire-low', LITTLE, 'A soft tire is harder to turn.'],
+  ['light-tire', 'tire-low', STRONG, 'The light means that a tire has lost air.'],
+  ['pull-side', 'tire-low', STRONG, 'The most common reason, and the first to check.'],
+  ['pull-side', 'caliper-stuck', SOME, 'A brake that rubs holds one side back.'],
+  ['pull-side', 'tie-rod-worn', LITTLE, 'A worn joint lets one wheel point to the side.'],
+  ['pull-braking', 'caliper-stuck', SOME, 'Then left and right do not brake alike.'],
+  ['pull-braking', 'cross-member-rust', SOME, 'Braking pushes hard on the arms that it holds.'],
+  ['pull-braking', 'brake-leak', SOME, 'A leak can take the pressure from one front wheel.'],
+  ['steer-loose', 'tie-rod-worn', STRONG, 'The gap in the joint is what you feel.'],
+  ['steer-loose', 'cross-member-rust', LITTLE, 'The rack is bolted to it as well.'],
+  ['shake-speed', 'wheel-unbalanced', STRONG, 'Only one speed fits the swing of the wheels.'],
+  ['shake-speed', 'tie-rod-worn', LITTLE, 'A loose joint lets the wheels swing further.'],
+  ['bouncing', 'shocks-worn', STRONG, 'Stopping the bounce is their only job.'],
+  ['clunk-bumps', 'stabilizer-link', STRONG, 'The most common knock on small bumps.'],
+  ['clunk-bumps', 'shocks-worn', SOME, 'A worn strut can knock too.'],
+  ['clunk-bumps', 'cross-member-rust', SOME, 'A loose arm would knock as well.'],
+  ['clunk-bumps', 'tie-rod-worn', LITTLE, 'A joint with a gap can knock.'],
+  ['hum-speed', 'wheel-bearing', STRONG, 'The balls run over worn spots, faster with speed.'],
 ];
 
 export const CHECK_IDS = [
@@ -426,6 +714,18 @@ export const CHECK_IDS = [
   'coolant-level',
   'fan-check',
   'battery-test',
+  'wheel-heat',
+  'pad-look',
+  'pedal-test',
+  'brake-level',
+  'slope-test',
+  'lift-off',
+  'lock-circle',
+  'tire-pressure',
+  'steer-engine',
+  'steer-play',
+  'bounce-test',
+  'hum-bend',
   'misfire-count',
   'o2-compare',
   'fuel-trims',
@@ -439,6 +739,10 @@ export const CHECK_IDS = [
   'starter-test',
   'belt-camera',
   'catalyst-test',
+  'brake-look',
+  'fluid-test',
+  'balance',
+  'axle-look',
 ] as const;
 export type CheckId = (typeof CHECK_IDS)[number];
 
@@ -472,18 +776,30 @@ export const CHECKS: Record<CheckId, Check> = {
   'vin-lookup': {
     name: 'Look up your VIN for open recalls',
     cost: 'free',
-    how: 'Type your VIN at nhtsa.gov/recalls. Look for SR-16-005 (CVT hoses) and SR-16-006 (CVT software). The shudder campaign SC-15-003 is not a recall, so only a dealer sees it.',
+    how: 'Type your VIN at nhtsa.gov/recalls. Look for SR-16-005 (CVT hoses), SR-16-006 (CVT software), SR-18-002 (rear brakes), and SR-20-003 or SR-21-001 (rusty front cross member). The shudder campaign SC-15-003 is not a recall, so only a dealer sees it.',
     source: 'recallLookup',
     outcomes: [
       {
         id: 'open',
         name: 'A recall is open',
-        effects: [to('range-switch', SOME), to('cvt-fluid-low', SOME)],
+        effects: [
+          to('range-switch', SOME),
+          to('cvt-fluid-low', SOME),
+          to('caliper-stuck', SOME),
+          to('park-adjuster', SOME),
+          to('cross-member-rust', SOME),
+        ],
       },
       {
         id: 'none',
         name: 'Nothing open',
-        effects: [to('range-switch', -4), to('cvt-fluid-low', -SOME)],
+        effects: [
+          to('range-switch', -4),
+          to('cvt-fluid-low', -SOME),
+          to('caliper-stuck', -LITTLE),
+          to('park-adjuster', -SOME),
+          to('cross-member-rust', -SOME),
+        ],
       },
     ],
   },
@@ -492,7 +808,7 @@ export const CHECKS: Record<CheckId, Check> = {
     cost: 'free',
     how: 'Park overnight on clean cardboard. The CVT hoses are at the front left corner of the car.',
     careful: 'Only look from outside. Never go under a car that stands on a jack.',
-    source: 'recallHoses',
+    source: 'hoseBulletin',
     outcomes: [
       { id: 'wet', name: 'Fresh spots', effects: [to('cvt-fluid-low', 4)] },
       { id: 'dry', name: 'Dry', effects: [to('cvt-fluid-low', -LITTLE)] },
@@ -617,6 +933,151 @@ export const CHECKS: Record<CheckId, Check> = {
           to('starter-worn', 4),
         ],
       },
+    ],
+  },
+  'wheel-heat': {
+    name: 'Compare how warm the wheels are',
+    cost: 'free',
+    how: 'Drive about 15 minutes and brake as little as you can. Then hold your hand near each wheel. Compare left with right.',
+    careful: 'Do not touch the wheel or the disc. A sticking brake can be hot enough to burn you.',
+    source: 'recallCaliper',
+    outcomes: [
+      { id: 'one-hot', name: 'One is much hotter', effects: [to('caliper-stuck', 'found')] },
+      { id: 'even', name: 'Left and right are alike', effects: [to('caliper-stuck', 'ruled out')] },
+    ],
+  },
+  'pad-look': {
+    name: 'Look at the front pads through the wheel',
+    cost: 'free',
+    how: 'Shine a light between the spokes. Next to the shiny disc you see the steel plate of the pad, and the lining between them. Less than 3 mm of lining is too little.',
+    careful: 'Wait until the brakes are cold.',
+    source: 'practice',
+    outcomes: [
+      { id: 'thin', name: 'Too thin, or deep grooves', effects: [to('pads-worn', 'found')] },
+      { id: 'thick', name: 'Thick enough', effects: [to('pads-worn', -4)] },
+    ],
+  },
+  'pedal-test': {
+    name: 'Test the brake booster with your foot',
+    cost: 'free',
+    how: 'Engine off, in P. Press the brake five times. Keep your foot on it and start the engine.',
+    source: 'practice',
+    outcomes: [
+      { id: 'still', name: 'Pedal does not move', effects: [to('booster-leak', 'found')] },
+      { id: 'drops', name: 'Goes down a little', effects: [to('booster-leak', 'ruled out')] },
+      {
+        id: 'sinks',
+        name: 'Sinks slowly to the floor',
+        effects: [to('brake-leak', 4), to('booster-leak', 'ruled out')],
+      },
+    ],
+  },
+  'brake-level': {
+    name: 'Check the brake fluid level',
+    cost: 'free',
+    how: 'Hood open, on level ground. The small tank is at the back of the engine bay, in front of the driver. Read it from outside, without opening it.',
+    careful: 'Brake fluid eats paint. Do not spill it.',
+    source: 'practice',
+    outcomes: [
+      { id: 'low', name: 'Below MIN', effects: [to('brake-leak', 4), to('pads-worn', SOME)] },
+      { id: 'good', name: 'Between the marks', effects: [to('brake-leak', -4)] },
+    ],
+  },
+  'slope-test': {
+    name: 'Test the parking brake on a gentle slope',
+    cost: 'free',
+    how: 'Foot on the brake, lever up, select N. Take your foot off slowly and keep it right over the pedal.',
+    careful: 'Only where nobody is around and nothing stands behind or in front of the car.',
+    source: 'practice',
+    outcomes: [
+      {
+        id: 'rolls',
+        name: 'Rolls, or the lever comes up very far',
+        effects: [to('park-adjuster', 4), to('caliper-stuck', SOME)],
+      },
+      { id: 'holds', name: 'Stands still', effects: [to('park-adjuster', 'ruled out')] },
+    ],
+  },
+  'lift-off': {
+    name: 'Lift off when the car shakes',
+    cost: 'free',
+    how: 'On an empty road, pull away as you do when it shakes. The moment it shakes, take your foot off the accelerator.',
+    careful: 'Only with nobody behind you.',
+    source: 'practice',
+    outcomes: [
+      {
+        id: 'stops',
+        name: 'Stops at once',
+        effects: [to('cv-joint-worn', SOME), to('cvt-pressure', LITTLE), to('misfire', LITTLE)],
+      },
+      {
+        id: 'goes-on',
+        name: 'Goes on',
+        effects: [to('cv-joint-worn', -4), to('wheel-unbalanced', SOME)],
+      },
+    ],
+  },
+  'lock-circle': {
+    name: 'Drive slow circles and listen',
+    cost: 'free',
+    how: 'On an empty parking lot, turn the steering wheel fully to one side and pull away gently, windows open. Then do the same to the other side.',
+    careful: 'At walking speed only, with nobody around.',
+    source: 'practice',
+    outcomes: [
+      { id: 'clicks', name: 'Clicks', effects: [to('cv-joint-worn', 'found')] },
+      // The inner joint can be worn although the outer one is quiet.
+      { id: 'quiet', name: 'Quiet', effects: [to('cv-joint-worn', -LITTLE)] },
+    ],
+  },
+  'tire-pressure': {
+    name: 'Measure the tire pressure',
+    cost: 'free',
+    how: 'Cold tires, before driving. The right pressure is on the sticker in the driver door opening. Many gas stations have a gauge.',
+    source: 'practice',
+    outcomes: [
+      { id: 'low', name: 'One is lower', effects: [to('tire-low', 'found')] },
+      { id: 'good', name: 'All are right', effects: [to('tire-low', 'ruled out')] },
+    ],
+  },
+  'steer-engine': {
+    name: 'Turn the steering with engine off, then on',
+    cost: 'free',
+    how: 'Parked, in P, parking brake on. Try to turn the steering wheel a little. Then start the engine and do it again.',
+    source: 'practice',
+    outcomes: [
+      { id: 'same', name: 'Heavy both times', effects: [to('eps-dead', 'found')] },
+      { id: 'lighter', name: 'Much lighter with engine', effects: [to('eps-dead', 'ruled out')] },
+    ],
+  },
+  'steer-play': {
+    name: 'Feel for play in the steering wheel',
+    cost: 'free',
+    how: 'Parked, engine on, wheels straight. Turn the steering wheel gently from side to side while a helper watches a front wheel. The bulletin for older cars allows 16.5 mm at the rim before the wheel moves.',
+    careful: 'The helper only looks and keeps hands away from the wheels.',
+    source: 'steeringBulletin',
+    outcomes: [
+      { id: 'play', name: 'More than that, or it knocks', effects: [to('tie-rod-worn', 4)] },
+      { id: 'none', name: 'Follows at once', effects: [to('tie-rod-worn', -4)] },
+    ],
+  },
+  'bounce-test': {
+    name: 'Push down each corner of the car',
+    cost: 'free',
+    how: 'Parked. Push one corner of the body down hard a few times, then let go and count.',
+    source: 'practice',
+    outcomes: [
+      { id: 'bounces', name: 'Goes on bouncing', effects: [to('shocks-worn', 4)] },
+      { id: 'stops', name: 'Comes up and stops', effects: [to('shocks-worn', -SOME)] },
+    ],
+  },
+  'hum-bend': {
+    name: 'Listen to the hum in long bends',
+    cost: 'free',
+    how: 'At a steady speed on a quiet road, listen in a long bend to the left and in one to the right. If it gets louder to the right, the left bearing is suspect.',
+    source: 'practice',
+    outcomes: [
+      { id: 'changes', name: 'Changes in bends', effects: [to('wheel-bearing', 4)] },
+      { id: 'same', name: 'Always the same', effects: [to('wheel-bearing', -SOME)] },
     ],
   },
   'misfire-count': {
@@ -818,6 +1279,80 @@ export const CHECKS: Record<CheckId, Check> = {
     outcomes: [
       { id: 'worn', name: 'Catalyst is worn', effects: [to('catalyst-worn', 'found')] },
       { id: 'good', name: 'Catalyst works', effects: [to('catalyst-worn', 'ruled out')] },
+    ],
+  },
+  'brake-look': {
+    name: 'Brake check with the wheels off',
+    cost: 'workshop',
+    how: 'Ask for the pad thickness of both sides, the disc thickness at several points, and whether each caliper slides and lets go. For the rear calipers, name recall SR-18-002.',
+    source: 'caliperBulletin',
+    outcomes: [
+      { id: 'pads', name: 'Pads are used up', effects: [to('pads-worn', 'found')] },
+      { id: 'disc', name: 'Disc is uneven', effects: [to('disc-warped', 'found')] },
+      { id: 'sticks', name: 'A caliper sticks', effects: [to('caliper-stuck', 'found')] },
+      {
+        id: 'adjuster',
+        name: 'Parking brake does not adjust',
+        effects: [to('park-adjuster', 'found')],
+      },
+      { id: 'leak', name: 'Fluid leaks', effects: [to('brake-leak', 'found')] },
+      {
+        id: 'good',
+        name: 'All good',
+        effects: [
+          to('pads-worn', 'ruled out'),
+          to('disc-warped', 'ruled out'),
+          to('caliper-stuck', 'ruled out'),
+          to('park-adjuster', 'ruled out'),
+          to('brake-leak', 'ruled out'),
+        ],
+      },
+    ],
+  },
+  'fluid-test': {
+    name: 'Measure the brake fluid',
+    cost: 'workshop',
+    how: 'A small tester boils a drop of the fluid or measures the water in it. It takes a minute.',
+    source: 'fluidStandard',
+    outcomes: [
+      { id: 'old', name: 'Boils too early', effects: [to('brake-fluid-old', 'found')] },
+      { id: 'good', name: 'Still good', effects: [to('brake-fluid-old', 'ruled out')] },
+    ],
+  },
+  balance: {
+    name: 'Have the wheels balanced',
+    cost: 'workshop',
+    how: 'A machine spins each wheel and shows where it is too heavy. Ask them to look for bent rims and uneven tires too.',
+    source: 'practice',
+    outcomes: [
+      { id: 'off', name: 'Was out of balance', effects: [to('wheel-unbalanced', 'found')] },
+      { id: 'good', name: 'Was fine', effects: [to('wheel-unbalanced', 'ruled out')] },
+    ],
+  },
+  'axle-look': {
+    name: 'Front axle check on a lift',
+    cost: 'workshop',
+    how: 'Ask for the cross member first, by the recall numbers SR-20-003 and SR-21-001. Then tie rods, ball joints, stabilizer links, struts, drive shaft boots, and each wheel turned by hand.',
+    source: 'recallCrossMember',
+    outcomes: [
+      { id: 'rust', name: 'Cross member is rusty', effects: [to('cross-member-rust', 'found')] },
+      { id: 'tie-rod', name: 'Tie rod is loose', effects: [to('tie-rod-worn', 'found')] },
+      { id: 'link', name: 'Stabilizer link is loose', effects: [to('stabilizer-link', 'found')] },
+      { id: 'strut', name: 'Strut is worn', effects: [to('shocks-worn', 'found')] },
+      { id: 'bearing', name: 'Wheel bearing is rough', effects: [to('wheel-bearing', 'found')] },
+      { id: 'joint', name: 'Drive shaft joint is worn', effects: [to('cv-joint-worn', 'found')] },
+      {
+        id: 'good',
+        name: 'All good',
+        effects: [
+          to('cross-member-rust', 'ruled out'),
+          to('tie-rod-worn', 'ruled out'),
+          to('stabilizer-link', 'ruled out'),
+          to('shocks-worn', 'ruled out'),
+          to('wheel-bearing', 'ruled out'),
+          to('cv-joint-worn', -4),
+        ],
+      },
     ],
   },
 };

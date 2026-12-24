@@ -52,7 +52,7 @@ The body is shaped after photos of the 2013 Outlander Sport and the later ASX, w
 - [ ] Instruments: which warning lamps and numbers are between the two dials? The model shows gear,
       km/h, outside temperature and coolant bars there. The highest numbers on the dials are guesses.
 - [ ] Centre of the dashboard: a screen or a plain radio? Three round climate knobs?
-- [ ] Underside: suspension arms, fuel tank and exhaust path are simplified estimates.
+- [ ] Underside: fuel tank and exhaust path are simplified estimates.
 
 ## Phase 6: flows and break-it mode
 
@@ -83,6 +83,54 @@ The body is shaped after photos of the 2013 Outlander Sport and the later ASX, w
 - [ ] Try the site on your own phone. It was only tested in phone-sized windows on a computer. Does it
       run smoothly? Is anything too small to tap?
 
+## CVT hoses, selector switch and new faults
+
+The cooler, its four hoses and the 6 clamps follow the drawing in Mitsubishi's recall bulletin
+SR-16-005. The place and shape of the selector switch are an estimate.
+
+- [ ] Does your car have a second CVT cooler, a flat metal one at the front left behind the bumper? The
+      model does not show it. A dealer can tell from the recall check (10 clamps with it, 6 without).
+- [ ] Try **Selector switch loses its signal**. Is this what your "hard acceleration" feels like: soft
+      for a moment, then a pull?
+- [ ] Try **Converter clutch shudders** and compare it with **Slow CVT pressure control**. Which one is
+      closer to the vibration in your car?
+- [ ] Any fresh spots under the front left of your car after a night on cardboard?
+
+## Brakes
+
+Disc sizes come from parts listings. The places of calipers, booster, ABS unit, pipes and cables are
+estimates.
+
+- [ ] Parking brake: a lever between the seats, as in the model? How many clicks does it come up?
+- [ ] Does the parking brake hold your car on a gentle, empty slope in N, with your foot ready on the
+      brake? The healthy model holds on the steepest road it offers, 20%.
+- [ ] After a normal drive with little braking, is one rear wheel clearly hotter than the other? Hold
+      your hand near the wheel, do not touch the disc.
+- [ ] Where do the calipers sit? The model has them behind the axle at the front and ahead of it at the
+      rear.
+- [ ] Does the steering wheel or the pedal shake when you brake from high speed?
+- [ ] When was the brake fluid last changed?
+
+## Steering and suspension
+
+Struts at the front and a multi-link rear come from Mitsubishi's press kit, and the front cross member
+follows the drawing in a Mitsubishi bulletin. All other places are estimates. So are the stiffness of
+springs and shock absorbers, and the 1.6 turns of the steering wheel to each side.
+
+- [ ] Count the turns of your steering wheel from straight ahead to full lock. The model has 1.6.
+- [ ] Try **Worn axle joint** and compare it with **Slow CVT pressure control**. Both shake while the
+      car pulls. In your car, does the shaking stop at once when you lift off?
+- [ ] On an empty parking lot, drive slow circles at full lock, left and right. Any clicking?
+- [ ] Does the steering wheel shake at one speed only, for example around 60 mph?
+- [ ] Does the car drift to one side on a flat, straight road?
+- [ ] A click or creak from the steering wheel itself while you turn it? Mitsubishi has a bulletin for
+      2014 and 2015 cars (TSB-16-37-001). The cause is a dry spring behind the wheel, and a dealer
+      greases it. The model does not show this one.
+- [ ] Tires: are all four the same size and brand, and when were they last balanced?
+- [ ] The steering motor bulletin (TSB-14-37-003) names 2011 to 2014 cars, not 2015. The motor place in
+      the model follows it. A dealer can say if your car has the same part.
+- [ ] Turning circle: the published number is 34.8 ft (10.6 m). The model makes 10.2 m.
+
 ## Useful for every phase
 
 Put these in `reference/` (Git ignores that folder):
@@ -97,6 +145,12 @@ Put these in `reference/` (Git ignores that folder):
 
 - [ ] Look up your VIN at nhtsa.gov/recalls (free). Look for SR-16-005 (CVT hose clamps, NHTSA 16V-548)
       and SR-16-006 (CVT software, NHTSA 16V-563)
+- [ ] In the same lookup, look for SR-18-002 (rear brake calipers, NHTSA 18V-070). It covers cars built
+      from 20 July 2012 to 25 November 2015. The repair is free
+- [ ] Also look for SR-20-003 (NHTSA 20V-279) and SR-21-001 (NHTSA 21V-144): a front cross member that can
+      rust until a lower arm comes off. They only cover cars that were registered at some time in one of
+      22 states with road salt, or in Washington D.C. The check and the repair are free. If your car
+      ever lived there, ask for this check first
 - [ ] Ask a dealer about SC-15-003 (shudder campaign). It is not a recall, so the VIN lookup does not
       show it
 - [ ] Scan of the CVT computer. Codes to look for: P0776, P0730, P0741, P084A, P0969, P2719

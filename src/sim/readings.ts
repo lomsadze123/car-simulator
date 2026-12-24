@@ -1,4 +1,5 @@
-import { HEAT, RPM_TO_RAD } from './params';
+import { oilSupply } from './cvt';
+import { BRAKES, ENGINE, HEAT, RPM_TO_RAD } from './params';
 import type { Sim } from './state';
 import { speedKmh } from './step';
 
@@ -12,36 +13,49 @@ export type Phase =
   | 'accelerating'
   | 'cruising'
   | 'coasting'
-  | 'braking';
+  | 'braking'
+  | 'rolling'
+  | 'no-drive';
 
 /** What the car is doing now, as one word for the screen to explain. */
 export function phaseOf(sim: Sim): Phase {
   const { controls, engine, vehicle, heat } = sim;
   if (engine.cranking) return 'cranking';
+  const standing = Math.abs(speedKmh(sim)) < 2;
   if (!engine.running) {
-    if (!controls.ignition) return 'off';
-    return engine.stalled ? 'stalled' : 'ignition';
+    if (engine.stalled) return 'stalled';
+    if (!standing) return controls.brake > 0 ? 'braking' : 'rolling';
+    return controls.ignition ? 'ignition' : 'off';
   }
-  if (Math.abs(speedKmh(sim)) < 2 && controls.throttle === 0) {
+  if (standing && controls.throttle === 0) {
     return heat.coolant < 60 ? 'cold-idle' : 'warm-idle';
   }
   if (controls.brake > 0) return 'braking';
+  if (!standing && (controls.selector === 'N' || controls.selector === 'P')) return 'rolling';
   if (controls.throttle === 0) return 'coasting';
+  // Judged by the level, because the supply comes back for moments while the fluid moves.
+  if (controls.selector !== 'N' && controls.selector !== 'P' && sim.cvt.fluid < 0.35)
+    return 'no-drive';
   return vehicle.smoothAcceleration * Math.sign(vehicle.wheel || 1) > 0.25
     ? 'accelerating'
     : 'cruising';
 }
 
-export type Warning = 'check-engine' | 'overheating' | 'oil' | 'battery';
+export type Warning =
+  'check-engine' | 'overheating' | 'oil' | 'battery' | 'brake' | 'steering' | 'tire';
 
 export function warningsOf(sim: Sim): Warning[] {
-  const { controls, engine, heat, codes } = sim;
+  const { controls, engine, heat, brakes, codes, faults } = sim;
   if (!controls.ignition) return [];
   const stopped = !engine.running && !engine.cranking;
   const warnings: Warning[] = [];
   if (codes.length > 0) warnings.push('check-engine');
   if (heat.coolant > HEAT.overheat) warnings.push('overheating');
-  if (stopped) warnings.push('oil', 'battery');
+  if (stopped || (engine.running && engine.oilPressure < ENGINE.oilLight)) warnings.push('oil');
+  if (stopped || (engine.running && engine.volts < 13)) warnings.push('battery');
+  if (controls.parkingBrake || brakes.fluid < BRAKES.lampLevel) warnings.push('brake');
+  if (faults['eps-dead'] > 0) warnings.push('steering');
+  if (faults['tire-low'] > 0) warnings.push('tire');
   return warnings;
 }
 
@@ -64,10 +78,19 @@ export function snapshot(sim: Sim) {
     airFlow: engine.airFlow,
     fuelCut: engine.fuelCut,
     volts: engine.volts,
+    battery: engine.battery,
+    oilPressure: engine.oilPressure,
+    unmetered: engine.unmetered,
+    heldBack: engine.torqueCut > 0,
     misfires: engine.misfires,
     speed: speedKmh(sim),
     wheelRpm: Math.abs(vehicle.wheel) / RPM_TO_RAD,
     vibration: vehicle.vibration,
+    jointShake: vehicle.jointShake,
+    clicking: vehicle.clicking,
+    brakes: { ...sim.brakes },
+    steering: { ...sim.steering },
+    ride: { ...sim.ride, travel: [...sim.ride.travel], wheels: [...sim.ride.wheels] },
     coolant: heat.coolant,
     oil: heat.oil,
     catalyst: heat.catalyst,
@@ -77,6 +100,11 @@ export function snapshot(sim: Sim) {
     turbineRpm: cvt.turbineRpm,
     primaryRpm: Math.abs(cvt.primaryRpm),
     lockup: cvt.lockup,
+    lockSlipping: sim.time - cvt.lastLockSlip < SLIP_PAUSE,
+    fluid: cvt.fluid,
+    /** How well the CVT oil pump is fed, 0 to 1. */
+    supply: oilSupply(sim),
+    signal: cvt.signal,
     clutch: cvt.clutch,
     pressure: cvt.pressure,
     targetPressure: cvt.targetPressure,

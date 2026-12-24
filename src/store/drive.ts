@@ -36,6 +36,11 @@ interface DriveState {
   setThrottle: (value: number) => void;
   setBrake: (value: number) => void;
   setAmbient: (celsius: number) => void;
+  setSlope: (percent: number) => void;
+  /** -1 full left to 1 full right. */
+  setSteer: (value: number) => void;
+  toggleBumpy: () => void;
+  toggleParkingBrake: () => void;
   coolDown: () => void;
   skipMinute: () => void;
   /** Breaks a part in the current drive. */
@@ -74,6 +79,22 @@ export const useDrive = create<DriveState>()((set) => {
     },
     setAmbient: (celsius) => {
       setAmbient(car, celsius);
+      show();
+    },
+    setSlope: (percent) => {
+      car.controls.slope = percent;
+      show();
+    },
+    setSteer: (value) => {
+      car.controls.steer = value;
+      show();
+    },
+    toggleBumpy: () => {
+      car.controls.bumpy = !car.controls.bumpy;
+      show();
+    },
+    toggleParkingBrake: () => {
+      car.controls.parkingBrake = !car.controls.parkingBrake;
       show();
     },
     coolDown: () => show(coolDown(car)),

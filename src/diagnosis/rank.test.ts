@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAUSES, CHECKS, RULES, SYMPTOMS, type CheckId, type SymptomId } from '../data/diagnosis';
+import { FAULTS } from '../data/faults';
 import { FAULT_IDS } from '../sim/faults';
 import { MY_CASE } from '../data/myCar';
 import { nextChecks, rank, type Evidence } from './rank';
@@ -52,6 +53,53 @@ describe('the case this site was built for: P0421 with shudder at low speed', ()
   });
 });
 
+describe('brakes', () => {
+  it('a rusty rear brake can also explain a heavy pull, so it is on the list of this car', () => {
+    expect(levelOf(mine(), 'caliper-stuck')).toBe('possible');
+    expect(nextChecks(mine())).toContain('wheel-heat');
+    expect(levelOf(mine({ 'wheel-heat': 'even' }), 'caliper-stuck')).toBe('ruled out');
+  });
+
+  it('warn at once when it is not safe to drive', () => {
+    for (const id of ['light-brake', 'pedal-soft', 'pedal-hard'] as const) {
+      expect(SYMPTOMS.find((symptom) => symptom.id === id)?.alert, id).toMatch(/do not drive/i);
+    }
+    expect(CAUSES['brake-leak'].urgency).toBe('stop');
+  });
+
+  it('name the recall for both faults of the rear caliper', () => {
+    expect(CAUSES['caliper-stuck'].source).toBe('recallCaliper');
+    expect(CAUSES['park-adjuster'].source).toBe('recallCaliper');
+    expect(CHECKS['vin-lookup'].how).toContain('SR-18-002');
+  });
+});
+
+describe('steering and suspension', () => {
+  it('a worn axle joint can also explain the shudder, so it is on the list of this car', () => {
+    expect(levelOf(mine(), 'cv-joint-worn')).toBe('possible');
+    expect(nextChecks(mine())).toContain('lock-circle');
+    expect(rank(mine())[0]?.cause).toBe('cvt-pressure');
+  });
+
+  it('warn at once when a wheel could be loose', () => {
+    for (const id of ['steer-loose', 'pull-braking'] as const) {
+      expect(SYMPTOMS.find((symptom) => symptom.id === id)?.alert, id).toMatch(/do not drive/i);
+    }
+    expect(CAUSES['tie-rod-worn'].urgency).toBe('stop');
+    expect(CAUSES['cross-member-rust'].urgency).toBe('stop');
+  });
+
+  it('do not call rust likely just because the car pulls while braking', () => {
+    expect(levelOf(evidence(['pull-braking']), 'cross-member-rust')).toBe('possible');
+  });
+
+  it('name both recalls for the rusty cross member', () => {
+    expect(CAUSES['cross-member-rust'].source).toBe('recallCrossMember');
+    expect(CHECKS['vin-lookup'].how).toContain('SR-20-003');
+    expect(CHECKS['vin-lookup'].how).toContain('SR-21-001');
+  });
+});
+
 describe('rank', () => {
   it('says nothing without symptoms', () => {
     expect(rank(evidence([]))).toEqual([]);
@@ -82,6 +130,22 @@ describe('rank', () => {
     ['slow-crank', 'battery-weak'],
     ['light-oil', 'oil-low'],
     ['P0300', 'misfire'],
+    ['brake-pulse', 'disc-warped'],
+    ['brake-squeal', 'pads-worn'],
+    ['wheel-hot', 'caliper-stuck'],
+    ['park-weak', 'park-adjuster'],
+    ['pedal-hard', 'booster-leak'],
+    ['pedal-soft', 'brake-leak'],
+    ['light-brake', 'brake-leak'],
+    ['steer-heavy', 'eps-dead'],
+    ['light-steering', 'eps-dead'],
+    ['steer-loose', 'tie-rod-worn'],
+    ['bouncing', 'shocks-worn'],
+    ['clunk-bumps', 'stabilizer-link'],
+    ['hum-speed', 'wheel-bearing'],
+    ['shake-speed', 'wheel-unbalanced'],
+    ['light-tire', 'tire-low'],
+    ['click-turning', 'cv-joint-worn'],
   ] as const)('%s leads to %s', (symptom, cause) => {
     const first = rank(evidence([symptom]))
       .filter((r) => r.level === 'likely')
@@ -119,6 +183,13 @@ describe('the knowledge itself', () => {
         .map((e) => e.cause),
     );
     for (const id of Object.keys(CAUSES)) expect(settled, id).toContain(id);
+  });
+
+  it('can play every cause on the car', () => {
+    for (const [id, cause] of Object.entries(CAUSES)) {
+      expect(cause.fault, id).toBeDefined();
+      expect(FAULTS[cause.fault!].part, id).toBe(cause.part);
+    }
   });
 
   it('covers every fault the simulation can play', () => {

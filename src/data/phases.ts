@@ -12,7 +12,7 @@ export const PHASES: Record<Phase, { name: string; text: string }> = {
   },
   cranking: {
     name: 'Starting',
-    text: 'The starter motor turns the engine while the battery voltage drops. Fuel and spark begin.',
+    text: 'The starter motor has to turn the engine, and the battery voltage drops. Then fuel and spark begin.',
   },
   stalled: {
     name: 'Engine stalled',
@@ -32,7 +32,7 @@ export const PHASES: Record<Phase, { name: string; text: string }> = {
   },
   cruising: {
     name: 'Cruising',
-    text: 'The CVT picks a tall ratio to keep the engine slow. The torque converter is locked to save fuel.',
+    text: 'The CVT picks a tall ratio to keep the engine slow. The torque converter should be locked now, which saves fuel.',
   },
   coasting: {
     name: 'Coasting',
@@ -42,6 +42,14 @@ export const PHASES: Record<Phase, { name: string; text: string }> = {
     name: 'Braking',
     text: 'The brakes turn speed into heat. The CVT moves back to its low ratio, ready to pull away.',
   },
+  rolling: {
+    name: 'Rolling free',
+    text: 'Nothing connects the engine with the wheels. The car rolls by itself, and only the brakes can stop it.',
+  },
+  'no-drive': {
+    name: 'No drive',
+    text: 'The engine speeds up, but the CVT has no pressure to hold anything. The car only rolls.',
+  },
 };
 
 export const WARNINGS: Record<Warning, string> = {
@@ -49,4 +57,7 @@ export const WARNINGS: Record<Warning, string> = {
   overheating: 'Overheating',
   oil: 'Oil pressure',
   battery: 'Battery',
+  brake: 'Brake',
+  steering: 'Power steering',
+  tire: 'Tire pressure',
 };

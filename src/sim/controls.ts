@@ -55,8 +55,9 @@ export function coolDown(sim: Sim): Refusal {
   return null;
 }
 
-function soak({ heat, controls }: Sim): void {
+function soak({ heat, brakes, controls }: Sim): void {
   heat.coolant = heat.oil = heat.catalyst = controls.ambient;
+  brakes.front = brakes.rearLeft = brakes.rearRight = brakes.fluidTemp = controls.ambient;
   heat.thermostat = 0;
   heat.fan = false;
 }

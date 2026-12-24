@@ -25,7 +25,7 @@ describe('anchorOf', () => {
   });
 
   it('points at a wheel, not between the wheels', () => {
-    expect(Math.abs(anchorOf('brakes')?.[2] ?? 0)).toBeGreaterThan(0.5);
+    expect(Math.abs(anchorOf('front-brakes')?.[2] ?? 0)).toBeGreaterThan(0.5);
     expect(Math.abs(anchorOf('wheels')?.[2] ?? 0)).toBeGreaterThan(0.5);
   });
 });

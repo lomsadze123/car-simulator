@@ -57,6 +57,33 @@ describe('framePart', () => {
     expect(fromTheLeft.camera[1]).toBeGreaterThan(fromTheLeft.target[1]);
   });
 
+  it('looks at the CVT hoses from the front left and below, like the recall says', () => {
+    const { camera, target } = framePart('cvt-hoses', 'xray');
+    expect(camera[0]).toBeGreaterThan(target[0]);
+    expect(camera[1]).toBeLessThan(target[1]);
+    expect(camera[2]).toBeLessThan(target[2]);
+    // The solid wheel would be in the way there.
+    const solid = framePart('cvt-hoses', 'solid').camera;
+    const [wheel] = PART_SPACE['front-brakes']!;
+    expect(solid[2]).toBeGreaterThan(wheel!.min[2] + 0.2);
+    expect(solid[1]).toBeLessThan(target[1] - 0.5);
+  });
+
+  it.each(['front-brakes', 'rear-brakes'] as const)('goes close to one wheel for %s', (id) => {
+    const { camera, target } = framePart(id, 'xray');
+    // The driver's side, where the recall fault is shown.
+    expect(target[2]).toBeLessThan(-0.6);
+    expect(Math.hypot(...camera.map((v, i) => v - target[i]!))).toBeLessThan(1.2);
+    // From the inner side: that is where the piston and the parking lever are.
+    expect(camera[2]).toBeGreaterThan(target[2] + 0.1);
+  });
+
+  it('shows the wheels from the front left, where the wheel faults are drawn', () => {
+    const { camera, target } = framePart('wheels');
+    expect(camera[0]).toBeGreaterThan(target[0] + 1);
+    expect(camera[2]).toBeLessThan(target[2] - 1);
+  });
+
   it('looks straight at the cut face of the torque converter', () => {
     const { camera, target } = framePart('torque-converter', 'cut');
     expect(camera[0] - target[0]).toBeGreaterThan(5 * Math.abs(camera[2] - target[2]));
@@ -89,11 +116,21 @@ describe('framePart', () => {
     expect(target[0] - camera[0]).toBeLessThan(0.9);
   });
 
-  it.each(['steering-rack', 'suspension', 'brakes'] as const)(
-    'looks at %s from above, where the lower frame is not in the way',
-    (id) => {
-      const { camera, target } = framePart(id, 'xray');
-      expect(camera[1]).toBeGreaterThan(target[1]);
-    },
-  );
+  it('looks at the cross member from below, where the rust is', () => {
+    const { camera, target } = framePart('cross-member', 'xray');
+    expect(camera[1]).toBeLessThan(target[1] - 0.4);
+  });
+
+  it.each([
+    'steering-rack',
+    'front-suspension',
+    'rear-suspension',
+    'stabilizer-bars',
+    'wheel-hubs',
+    'front-brakes',
+    'rear-brakes',
+  ] as const)('looks at %s from above, where the lower frame is not in the way', (id) => {
+    const { camera, target } = framePart(id, 'xray');
+    expect(camera[1]).toBeGreaterThan(target[1]);
+  });
 });

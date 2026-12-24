@@ -15,6 +15,7 @@ import {
 } from 'three';
 import type { PartId } from '../../data/parts';
 import { PIECES } from '../../data/pieces';
+import type { Vec3 } from '../../data/views';
 import { BELT_LENGTH, FINAL_TEETH, planetary, PLANET_TEETH } from '../../sim/kinematics';
 import { CVT } from '../../sim/params';
 import { car } from '../../store/drive';
@@ -26,6 +27,12 @@ import { band } from '../engine/shapes';
 import { Rocking } from '../engine/Rocking';
 import { PartGroup } from '../PartGroup';
 import { PartMaterial } from '../PartMaterial';
+import { FRONT_AXLE, WHEEL_RADIUS } from '../chassis/layout';
+import { Between } from '../suspension/Between';
+import { carried } from '../suspension/layout';
+import { cornerPose, type Side } from '../suspension/pose';
+import { Corner, EachSide } from '../suspension/Riding';
+import { CoolerAndHoses, SelectorSwitch } from './CvtOutside';
 import {
   DIFF,
   IDLER,
@@ -553,55 +560,80 @@ function FinalDrive() {
   );
 }
 
-/** Shaft to one front wheel. `inner` and `outer` are the places of its two joints. */
-function DriveShaft({ from, inner, outer }: { from: number; inner: number; outer: number }) {
-  const side = Math.sign(outer);
+/**
+ * Shaft to one front wheel, drawn for the right side. `inner` and `outer` are the places of its two
+ * joints. The middle piece follows the wheel up, down and around bends.
+ */
+function DriveShaft(props: { side: Side; from: number; inner: number; outer: number }) {
+  const { side, from, inner, outer } = props;
+  const rest = outer - inner;
   const shapes = useMemo(
     () => ({
       stub: shaft(0.013, from, inner),
-      shaft: shaft(0.012, inner, outer),
-      hub: shaft(0.014, outer, side * 0.7),
+      shaft: shaft(0.012, 0, 1),
+      hub: shaft(0.014, outer, 0.7),
       cup: jointCup(0.043, 0.045),
       bell: jointCup(0.044, 0.034),
       innerBoot: boot(0.036, 0.016, 0.045),
       outerBoot: boot(0.038, 0.016, 0.035),
     }),
-    [from, inner, outer, side],
+    [from, inner, outer],
   );
+  const spinning = useRef<Group>(null);
+  const middle = useRef<Group>(null);
+  const far = useRef<Group>(null);
+  useFrame(() => {
+    if (spinning.current) spinning.current.rotation.y = angleOf(motion.wheel);
+  });
   const id = 'drive-shafts';
   const steel = <PartMaterial id={id} color={DARK_STEEL} finish="metal" />;
   const rubber = <PartMaterial id={id} color={RUBBER} />;
-  // Boots start at their joint and get narrower away from it.
-  const away = (direction: number): [number, number, number] => [direction > 0 ? 0 : Math.PI, 0, 0];
+  const wheelJoint = (): Vec3 =>
+    carried([FRONT_AXLE, WHEEL_RADIUS, outer], cornerPose(car, true, side, motion.wheel));
   return (
     <>
-      <mesh geometry={shapes.stub}>{steel}</mesh>
-      <mesh geometry={shapes.shaft} castShadow>
-        {steel}
-      </mesh>
-      <mesh geometry={shapes.hub}>{steel}</mesh>
-      <mesh geometry={shapes.cup} position={[0, 0, inner]} castShadow>
-        {steel}
-      </mesh>
-      <mesh
-        geometry={shapes.innerBoot}
-        position={[0, 0, inner + side * 0.0225]}
-        rotation={away(side)}
-        castShadow
+      <Turning at={[DIFF.x, DIFF.y, 0]} angle={() => angleOf(motion.wheel)}>
+        <mesh geometry={shapes.stub}>{steel}</mesh>
+        <mesh geometry={shapes.cup} position={[0, 0, inner]} castShadow>
+          {steel}
+        </mesh>
+      </Turning>
+      <Between
+        from={() => [DIFF.x, DIFF.y, inner]}
+        to={wheelJoint}
+        onLength={(length) => {
+          if (middle.current) middle.current.scale.z = length;
+          if (far.current) far.current.position.z = length - 0.017;
+        }}
       >
-        {rubber}
-      </mesh>
-      <mesh geometry={shapes.bell} position={[0, 0, outer]} castShadow>
-        {steel}
-      </mesh>
-      <mesh
-        geometry={shapes.outerBoot}
-        position={[0, 0, outer - side * 0.017]}
-        rotation={away(-side)}
-        castShadow
-      >
-        {rubber}
-      </mesh>
+        <group ref={spinning}>
+          {/* Shapes here run along z. */}
+          <group rotation={[-Math.PI / 2, 0, 0]}>
+            <group ref={middle} scale={[1, 1, rest]}>
+              <mesh geometry={shapes.shaft} castShadow>
+                {steel}
+              </mesh>
+            </group>
+            <mesh geometry={shapes.innerBoot} position={[0, 0, 0.0225]} castShadow>
+              {rubber}
+            </mesh>
+            {/* Boots start at their joint and get narrower away from it. */}
+            <group ref={far} position={[0, 0, rest - 0.017]}>
+              <mesh geometry={shapes.outerBoot} rotation={[Math.PI, 0, 0]} castShadow>
+                {rubber}
+              </mesh>
+            </group>
+          </group>
+        </group>
+      </Between>
+      <Corner front side={side}>
+        <Turning at={[FRONT_AXLE, WHEEL_RADIUS, 0]} angle={() => angleOf(motion.wheel)}>
+          <mesh geometry={shapes.hub}>{steel}</mesh>
+          <mesh geometry={shapes.bell} position={[0, 0, outer]} castShadow>
+            {steel}
+          </mesh>
+        </Turning>
+      </Corner>
     </>
   );
 }
@@ -689,6 +721,10 @@ function ValveBody() {
   );
 }
 
+/** Distances from the middle of the car, each towards its own side. */
+const LEFT_SHAFT = { from: 0.235, inner: 0.447 };
+const RIGHT_SHAFT = { from: -0.13, inner: 0.045 };
+
 export function Cvt() {
   return (
     <>
@@ -703,13 +739,16 @@ export function Cvt() {
         <FinalDrive />
         <ValveBody />
         <CvtCase />
+        <CoolerAndHoses />
+        <SelectorSwitch />
       </Rocking>
       {/* Held by the wheels at their outer ends. */}
       <PartGroup id="drive-shafts">
-        <Turning at={[DIFF.x, DIFF.y, 0]} angle={() => angleOf(motion.wheel)}>
-          <DriveShaft from={-0.235} inner={-0.447} outer={-0.615} />
-          <DriveShaft from={-0.13} inner={0.045} outer={0.615} />
-        </Turning>
+        <EachSide>
+          {(side) => (
+            <DriveShaft side={side} {...(side === 1 ? RIGHT_SHAFT : LEFT_SHAFT)} outer={0.615} />
+          )}
+        </EachSide>
       </PartGroup>
     </>
   );

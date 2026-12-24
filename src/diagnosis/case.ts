@@ -63,10 +63,13 @@ export function parseCase(data: unknown): Case | null {
 /** Which campaigns cover a car built in this month. The sticker shows no day, so some are open. */
 export function campaignsFor(built: string | null) {
   return CAMPAIGNS.map((campaign) => {
+    const only: string | undefined = 'only' in campaign ? campaign.only : undefined;
     const [from, to] = [campaign.from.slice(0, 7), campaign.to.slice(0, 7)];
     let covers: 'yes' | 'no' | 'maybe' = 'no';
     if (built === null || !MONTH.test(built) || built === from || built === to) covers = 'maybe';
     else if (built > from && built < to) covers = 'yes';
-    return { ...campaign, covers };
+    // The build month alone does not decide these.
+    if (only && covers === 'yes') covers = 'maybe';
+    return { ...campaign, covers, only };
   });
 }

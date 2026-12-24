@@ -27,9 +27,15 @@ function between(geometry: BufferGeometry, from: Vec3, to: Vec3): BufferGeometry
 const distance = (a: Vec3, b: Vec3) => new Vector3(...a).distanceTo(new Vector3(...b));
 
 /** Round rod. The second radius makes it a cone. */
-export function rod(from: Vec3, to: Vec3, radius: number, endRadius = radius): BufferGeometry {
+export function rod(
+  from: Vec3,
+  to: Vec3,
+  radius: number,
+  endRadius = radius,
+  sides = 20,
+): BufferGeometry {
   const length = distance(from, to);
-  const shape = new CylinderGeometry(endRadius, radius, length, 20).translate(0, length / 2, 0);
+  const shape = new CylinderGeometry(endRadius, radius, length, sides).translate(0, length / 2, 0);
   return between(shape, from, to);
 }
 
@@ -64,7 +70,7 @@ export function plate(
 }
 
 /** Closed outline (radius, z), turned around the wheel axis. */
-const turned = (profile: readonly (readonly [number, number])[], segments = 72) =>
+export const turned = (profile: readonly (readonly [number, number])[], segments = 72) =>
   new LatheGeometry(
     [...profile, ...profile.slice(0, 1)].map(([r, z]) => new Vector2(r, z)),
     segments,
@@ -96,7 +102,7 @@ export function tire(): BufferGeometry {
   return turned(profile, 96);
 }
 
-const around = (part: BufferGeometry, count: number) =>
+export const around = (part: BufferGeometry, count: number) =>
   Array.from({ length: count }, (_, i) =>
     part.clone().applyMatrix4(new Matrix4().makeRotationZ((i / count) * TURN)),
   );
@@ -163,42 +169,3 @@ export const lugNuts = () =>
       5,
     ),
   );
-
-/** Brake disc: hub in the middle, ring outside. */
-export function brakeDisc(radius: number): BufferGeometry {
-  return turned([
-    [0.03, 0.02],
-    [0.075, 0.02],
-    [0.08, 0.006],
-    [radius, 0.006],
-    [radius, 0.001],
-    [radius - 0.006, 0.001],
-    [radius - 0.006, -0.005],
-    [radius, -0.005],
-    [radius, -0.01],
-    [0.072, -0.01],
-    [0.068, 0.013],
-    [0.03, 0.013],
-  ]);
-}
-
-/** Brake caliper: holds the pads and reaches over the edge of the disc. */
-export function caliper(radius: number): BufferGeometry {
-  const piece = (inner: number, outer: number, half: number, from: number, to: number) => {
-    const shape = new Shape();
-    shape.absarc(0, 0, outer, -half, half, false);
-    shape.absarc(0, 0, inner, half, -half, true);
-    return new ExtrudeGeometry(shape, {
-      depth: to - from,
-      bevelSize: 0.003,
-      bevelThickness: 0.003,
-      bevelSegments: 2,
-      curveSegments: 16,
-    }).translate(0, 0, from);
-  };
-  return merge([
-    piece(radius - 0.055, radius + 0.014, 0.4, 0.01, 0.026),
-    piece(radius - 0.055, radius + 0.014, 0.34, -0.055, -0.016),
-    piece(radius + 0.004, radius + 0.014, 0.4, -0.02, 0.012),
-  ]);
-}

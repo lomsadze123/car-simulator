@@ -1,4 +1,6 @@
 import { PHASES, WARNINGS } from '../data/phases';
+import { road } from '../sim/live';
+import { BRAKES } from '../sim/params';
 import type { Selector } from '../sim/state';
 import { useDrive } from '../store/drive';
 import { FlowNotes } from './FlowBar';
@@ -60,6 +62,11 @@ function Status() {
   );
 }
 
+const steeringText = (steer: number) =>
+  steer === 0
+    ? 'Straight'
+    : `${Math.round(Math.abs(steer) * 100)}% ${steer < 0 ? 'left' : 'right'}`;
+
 function Controls() {
   const { live, ...act } = useDrive();
   const on = live.running || live.cranking;
@@ -94,6 +101,28 @@ function Controls() {
         {...{ min: 0, max: 1, step: 0.05, value: live.throttle, onChange: act.setThrottle }}
       />
       <Slider
+        label="Steering"
+        text={steeringText(live.steer)}
+        {...{ min: -1, max: 1, step: 0.02, value: live.steer, onChange: act.setSteer }}
+      />
+      <button
+        type="button"
+        className="quiet"
+        aria-pressed={live.parkingBrake}
+        onClick={act.toggleParkingBrake}
+      >
+        Parking brake
+      </button>
+      <Slider
+        label="Road"
+        text={road(live.slope)}
+        {...{ min: -BRAKES.steepest, max: BRAKES.steepest, step: 1, value: live.slope }}
+        onChange={act.setSlope}
+      />
+      <button type="button" className="quiet" aria-pressed={live.bumpy} onClick={act.toggleBumpy}>
+        Bumpy road
+      </button>
+      <Slider
         label="Outside"
         text={`${live.ambient} °C`}
         {...{ min: -25, max: 45, step: 1, value: live.ambient, onChange: act.setAmbient }}
@@ -102,7 +131,7 @@ function Controls() {
         Skip 1 minute
       </button>
       <button type="button" className="quiet" onClick={act.coolDown}>
-        Let it cool down
+        Cool down
       </button>
     </div>
   );

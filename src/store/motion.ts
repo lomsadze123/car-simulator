@@ -9,6 +9,8 @@ export function createMotion() {
   return {
     /** Crankshaft angle in one four-stroke cycle, 0 to 720 degrees. */
     crank: 0,
+    /** Visible time, s. Slower in slow motion. */
+    seconds: 0,
     /** Crankshaft turns since the start. */
     turns: 0,
     /** Fan angle, radians. */
@@ -22,6 +24,7 @@ export function createMotion() {
     /** Distance the CVT belt has travelled, m. */
     belt: 0,
     advance(step: MotionStep) {
+      this.seconds += step.slow * step.seconds;
       const minutes = (step.slow * step.seconds) / 60;
       const turns = step.rpm * minutes;
       this.turns += turns;

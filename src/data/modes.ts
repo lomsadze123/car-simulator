@@ -80,6 +80,8 @@ const EXPLODE: Partial<Record<PartId, Vec3>> = {
   'valve-body': [ROTATING[0], -0.2, -0.36],
   differential: [0.1, -0.02, -0.36],
   'cvt-case': [-0.05, 0.12, -0.2],
+  'cvt-hoses': [0.2, 0.2, -0.1],
+  'range-switch': [-0.1, 0.3, -0.5],
 };
 
 const STAY: Vec3 = [0, 0, 0];
@@ -101,7 +103,33 @@ export function modeForPart(id: PartId, current: Mode): Mode {
 }
 
 /** Parts that stand between the camera and another part of the same system. */
-const IN_THE_WAY: Partial<Record<PartId, PartId>> = { planetary: 'torque-converter' };
+const IN_THE_WAY: Partial<Record<PartId, readonly PartId[]>> = {
+  planetary: ['torque-converter'],
+};
+
+const BRAKES: readonly PartId[] = ['front-brakes', 'rear-brakes'];
+/**
+ * Around the wheels, so much sits close together that showing the whole system would hide the
+ * part. These stay clear next to it, and nothing else.
+ */
+const COMPANY: Partial<Record<PartId, readonly PartId[]>> = {
+  'front-brakes': BRAKES,
+  'rear-brakes': BRAKES,
+  'brake-lines': BRAKES,
+  'wheel-hubs': [],
+  'front-suspension': ['wheel-hubs', 'cross-member'],
+  'rear-suspension': ['wheel-hubs'],
+  'stabilizer-bars': ['wheel-hubs', 'front-suspension', 'rear-suspension'],
+  'cross-member': ['front-suspension'],
+  'steering-rack': ['wheel-hubs', 'steering-column'],
+  'steering-column': ['steering-rack'],
+};
+
+/** Parts of different systems that are one mechanism. */
+const JOINED: readonly (readonly PartId[])[] = [
+  ['rear-brakes', 'parking-brake'],
+  ['steering-column', 'steering-wheel'],
+];
 
 /**
  * Moving parts of one system explain each other, so they stay clear while one of them is
@@ -112,5 +140,9 @@ export function staysClear(id: PartId, selected: PartId): boolean {
   const other = getPart(selected);
   const together =
     part.layer === 'inside' && other.layer === 'inside' && part.system === other.system;
-  return together && IN_THE_WAY[selected] !== id;
+  const company = COMPANY[selected];
+  const joined = JOINED.some((pair) => pair.includes(id) && pair.includes(selected));
+  if (joined || id === selected) return true;
+  if (company) return company.includes(id);
+  return together && !IN_THE_WAY[selected]?.includes(id);
 }

@@ -1,7 +1,9 @@
 import type { Vec3 } from '../../data/views';
 import type { FlowId, FlowRates } from '../../sim/flows';
 import { cylinderPhase, VALVE_LIFT, valveLift, type ValveKind } from '../../sim/kinematics';
+import { ABS, type BrakeLine, LEAKING_LINE, LINES, MASTER_LINES } from '../brakes/layout';
 import { EXHAUST_LINE, FRONT_AXLE, HALF_TRACK, WHEEL_RADIUS } from '../chassis/layout';
+import { COOLER, HOSES } from '../cvt/hoses';
 import { DIFF, IDLER, PRIMARY, SECONDARY, Z } from '../cvt/layout';
 import { camAxis, CRANK, CYLINDERS, cylinderZ, valveSeat } from '../engine/layout';
 import { AIR_HOSE, HEADERS, LOWER_HOSE, RUNNERS, UPPER_HOSE } from '../engine/pipes';
@@ -40,8 +42,12 @@ export interface Lane {
   pulse?: Pulse;
   /** Gone when nothing flows. Liquids stay where they are. */
   vanishes?: boolean;
+  /** How full its pipe is. Without this it is always full. */
+  filled?: NumberKey;
   /** The car model has no pipe here, so the lane draws a thin one. */
   channel?: boolean;
+  /** Its end moves with a wheel: a hose bends near the wheel, a drive shaft along all of it. */
+  follows?: 'hose' | 'shaft';
 }
 
 const back = (points: readonly Vec3[]) => [...points].reverse();
@@ -262,6 +268,7 @@ const oil = (id: string, points: readonly Vec3[], after?: readonly string[]): La
   ...(after && { after }),
 });
 const HEAD_FEED: Vec3 = [1.45, 0.72, 0.4];
+const hosePoints = (id: string) => HOSES.find((hose) => hose.id === id)?.points ?? [];
 const OIL: Lane[] = [
   oil('oil-pickup', [[1.52, 0.312, 0.2], [1.515, 0.316, 0.33], OIL_PUMP]),
   oil(
@@ -317,6 +324,14 @@ const OIL: Lane[] = [
     ]),
     rate: 'cvtFluid',
   },
+  {
+    ...oil('oil-cvt-cooler', [
+      ...back(hosePoints('fluid-out')),
+      COOLER.at,
+      ...hosePoints('fluid-back'),
+    ]),
+    rate: 'cvtFluid',
+  },
 ];
 
 const power = (
@@ -357,8 +372,8 @@ const POWER: Lane[] = [
     ],
     ['power-crank'],
   ),
-  ...([-1, 1] as const).map((side) =>
-    power(
+  ...([-1, 1] as const).map((side): Lane => ({
+    ...power(
       side < 0 ? 'power-left' : 'power-right',
       'wheels',
       [
@@ -368,7 +383,8 @@ const POWER: Lane[] = [
       ],
       ['power-belt'],
     ),
-  ),
+    follows: 'shaft',
+  })),
   {
     id: 'power-lost',
     flow: 'power',
@@ -385,7 +401,42 @@ const POWER: Lane[] = [
   },
 ];
 
-export const LANES: readonly Lane[] = [...AIR, ...FUEL, ...EXHAUST, ...COOLANT, ...OIL, ...POWER];
+const brakeLane = (id: string, points: readonly Vec3[]): Lane => ({
+  id: `brake-${id}`,
+  flow: 'brake',
+  rate: 'brake',
+  look: 'plain',
+  points,
+  follows: 'hose',
+});
+/** Each half feeds one front wheel and the rear wheel across from it. */
+const HALVES: readonly (readonly BrakeLine['id'][])[] = [
+  [LEAKING_LINE, 'rear-right'],
+  ['front-right', 'rear-left'],
+];
+const BRAKE: Lane[] = HALVES.flatMap((wheels, i) => {
+  const master = `master-${i + 1}`;
+  const lanes = [
+    brakeLane(master, [...(MASTER_LINES[i] ?? []), ABS.at]),
+    ...LINES.filter(({ id }) => wheels.includes(id)).map(({ id, points }) => ({
+      ...brakeLane(id, [ABS.at, ...points]),
+      after: [`brake-${master}`],
+    })),
+  ];
+  return wheels.includes(LEAKING_LINE)
+    ? lanes.map((lane): Lane => ({ ...lane, filled: 'leakingHalf' }))
+    : lanes;
+});
+
+export const LANES: readonly Lane[] = [
+  ...AIR,
+  ...FUEL,
+  ...EXHAUST,
+  ...COOLANT,
+  ...OIL,
+  ...POWER,
+  ...BRAKE,
+];
 
 /** A valve is open for a third of the cycle, on a smooth curve: one sixth of full lift on average. */
 const AVERAGE_LIFT = VALVE_LIFT / 6;

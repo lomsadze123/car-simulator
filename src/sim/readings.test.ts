@@ -34,6 +34,18 @@ describe('phaseOf', () => {
   });
 });
 
+describe('phaseOf a car without fluid in the CVT', () => {
+  it('says that the drive is gone, not that it cruises', () => {
+    const sim = inDrive();
+    drive(sim, 0.3, 10);
+    sim.cvt.fluid = 0;
+    advance(sim, 3);
+    expect(phaseOf(sim)).toBe('no-drive');
+    drive(sim, 0, 1);
+    expect(phaseOf(sim)).toBe('coasting');
+  });
+});
+
 describe('warningsOf', () => {
   it('shows none on a healthy running car', () => {
     expect(warningsOf(running())).toEqual([]);

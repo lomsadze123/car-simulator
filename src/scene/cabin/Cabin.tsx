@@ -17,9 +17,11 @@ import type { Live } from '../../sim/readings';
 import { car, useDrive } from '../../store/drive';
 import { useCar } from '../../store/useCar';
 import { bar, merge, sheet, spread, type Surface } from '../body/geometry';
-import { curve, windowBase } from '../body/surface';
+import { curve, lerp, windowBase } from '../body/surface';
 import { rod } from '../chassis/shapes';
 import { PartGroup } from '../PartGroup';
+import { LEAN, STEERING_WHEEL } from '../steering/layout';
+import { handAngle } from '../steering/SteeringParts';
 import { PartMaterial, type Finish } from '../PartMaterial';
 import { needleAngle, SPEED_DIAL, TACHO_DIAL, type Dial } from './dials';
 import { createDisplay, DIAL_X, DISPLAY, FACE, faceTexture, gateTexture } from './faces';
@@ -54,12 +56,12 @@ function useFontReady(): boolean {
   return ready;
 }
 
-/** How far forward the dashboard may reach before it meets the windshield. */
-const glassX = (() => {
+/** Where the dashboard meets the windshield. */
+const glass = (() => {
   const line = spread(-1, 0, 200).map((q) => windowBase(q));
   return (z: number) => {
     const at = line.find((p) => p[2] >= Math.abs(z)) ?? line.at(-1);
-    return (at?.[0] ?? 1) - 0.035;
+    return { x: (at?.[0] ?? 1) - 0.035, y: (at?.[1] ?? 1) + 0.008 };
   };
 })();
 
@@ -81,7 +83,15 @@ const DASH_Y = curve([
   [0.82, 0.76],
   [1, 0.63],
 ]);
-const dash: Surface = (z, t) => [Math.min(DASH_X(t), glassX(z)), DASH_Y(t), z];
+/** Its front edge goes up to the glass. Without that, you could look into the engine bay. */
+const dash: Surface = (z, t) => {
+  const { x, y } = glass(z);
+  return [
+    Math.min(DASH_X(t), x),
+    Math.max(DASH_Y(t), lerp(y, DASH_Y(t), Math.min(1, t / 0.05))),
+    z,
+  ];
+};
 
 function Dashboard() {
   const shapes = useMemo(
@@ -154,8 +164,9 @@ function Dashboard() {
       <RoundedBox args={[0.3, 0.09, 0.19]} radius={0.03} position={[-0.17, 0.665, 0]} castShadow>
         <PartMaterial id="body-shell" color={DARK} />
       </RoundedBox>
-      {[-0.045, 0.045].map((z) => (
-        <mesh key={z} position={[0.13, 0.627, z]}>
+      {/* Cup holders, next to the parking brake lever */}
+      {[0.12, 0.205].map((x) => (
+        <mesh key={x} position={[x, 0.627, 0.045]}>
           <cylinderGeometry args={[0.038, 0.038, 0.012, 32]} />
           <PartMaterial id="body-shell" color={DARK} />
         </mesh>
@@ -269,30 +280,37 @@ function Cluster() {
 
 function SteeringWheel() {
   const id = 'steering-wheel';
+  const turning = useRef<Group>(null);
+  useFrame(() => {
+    // To the right is clockwise for the driver, who looks at it from the other side of the axis.
+    if (turning.current) turning.current.rotation.z = -handAngle();
+  });
   return (
     <PartGroup id={id}>
-      <group position={[0.46, 0.915, DRIVER]} rotation={[0, -Math.PI / 2, 0]}>
-        <group rotation={[-0.42, 0, 0]}>
-          <mesh castShadow>
-            <torusGeometry args={[0.182, 0.0155, 18, 72]} />
-            <PartMaterial id={id} color={DARK} />
-          </mesh>
-          <mesh position={[0, -0.008, -0.012]} scale={[1, 0.86, 0.36]} castShadow>
-            <sphereGeometry args={[0.076, 36, 24]} />
-            <PartMaterial id={id} color={SOFT} />
-          </mesh>
-          {[0.08, Math.PI - 0.08, -Math.PI / 2].map((a) => (
-            <group key={a} rotation={[0, 0, a]}>
-              <RoundedBox
-                args={[0.12, 0.036, 0.014]}
-                radius={0.006}
-                position={[0.12, 0, -0.012]}
-                castShadow
-              >
-                <PartMaterial id={id} color={SILVER} finish="metal" />
-              </RoundedBox>
-            </group>
-          ))}
+      <group position={[...STEERING_WHEEL]} rotation={[0, -Math.PI / 2, 0]}>
+        <group rotation={[-LEAN, 0, 0]}>
+          <group ref={turning}>
+            <mesh castShadow>
+              <torusGeometry args={[0.182, 0.0155, 18, 72]} />
+              <PartMaterial id={id} color={DARK} />
+            </mesh>
+            <mesh position={[0, -0.008, -0.012]} scale={[1, 0.86, 0.36]} castShadow>
+              <sphereGeometry args={[0.076, 36, 24]} />
+              <PartMaterial id={id} color={SOFT} />
+            </mesh>
+            {[0.08, Math.PI - 0.08, -Math.PI / 2].map((a) => (
+              <group key={a} rotation={[0, 0, a]}>
+                <RoundedBox
+                  args={[0.12, 0.036, 0.014]}
+                  radius={0.006}
+                  position={[0.12, 0, -0.012]}
+                  castShadow
+                >
+                  <PartMaterial id={id} color={SILVER} finish="metal" />
+                </RoundedBox>
+              </group>
+            ))}
+          </group>
           <mesh position={[0, 0, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.035, 0.045, 0.09, 24]} />
             <PartMaterial id={id} color={DARK} />
@@ -353,11 +371,11 @@ function Pedals() {
   const brake = useRef<Group>(null);
   const arm = useMemo(() => rod([0, 0, 0], [-0.045, -0.2, 0], 0.008), []);
   useFrame((_, delta) => {
-    const press = (pedal: Group | null, value: number) => {
-      if (pedal) pedal.rotation.z = MathUtils.damp(pedal.rotation.z, value * 0.28, 12, delta);
+    const press = (pedal: Group | null, down: number) => {
+      if (pedal) pedal.rotation.z = MathUtils.damp(pedal.rotation.z, down * 0.28, 12, delta);
     };
     press(gas.current, car.controls.throttle);
-    press(brake.current, car.controls.brake);
+    press(brake.current, car.brakes.travel / 0.45);
   });
   return (
     <PartGroup id={id}>

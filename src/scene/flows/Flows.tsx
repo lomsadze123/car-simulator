@@ -21,6 +21,8 @@ import { snapshot, type Live } from '../../sim/readings';
 import { car } from '../../store/drive';
 import { motion } from '../../store/motion';
 import { useCar, type SlowMotion } from '../../store/useCar';
+import type { Vec3 } from '../../data/views';
+import { createBender } from '../suspension/bend';
 import { gate, LANES, type Lane } from './lanes';
 
 /** Speed of the markers at full flow, m/s. Slower with slow motion, but never frozen. */
@@ -33,6 +35,7 @@ const SPACING: Record<FlowId, number> = {
   coolant: 0.045,
   oil: 0.04,
   power: 0.07,
+  brake: 0.045,
 };
 /** Markers grow from nothing over this distance at both ends of a lane, m. */
 const FADE = 0.03;
@@ -141,7 +144,11 @@ interface State {
   rates: FlowRates;
 }
 
+/** The drive shafts tilt from their inner to their outer joint. */
+const shaftShare = ([, , z]: Vec3) => clamp((Math.abs(z) - 0.2) / 0.42, 0, 1);
+
 const matrix = new Matrix4();
+const place = new Vector3();
 const flipped = new Quaternion();
 const HALF_TURN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
 const size = new Vector3();
@@ -152,12 +159,16 @@ function Markers({ flow }: { flow: Flow }) {
   const mesh = useRef<InstancedMesh>(null);
   // Positions live here and change every frame, so they stay out of React's sight.
   const tracks = useRef<Track[] | null>(null);
+  const benders = useRef<Record<'hose' | 'shaft', ReturnType<typeof createBender>> | null>(null);
   const count = useMemo(() => buildTracks(flow.id).reduce((sum, t) => sum + t.count, 0), [flow]);
   const own = useMemo(() => new Color(flow.color), [flow]);
 
   useFrame(({ camera }, delta) => {
     if (!mesh.current) return;
     tracks.current ??= buildTracks(flow.id);
+    benders.current ??= { hose: createBender(), shaft: createBender(shaftShare) };
+    benders.current.hose.update(car, motion.wheel);
+    benders.current.shaft.update(car, motion.wheel);
     const seconds = Math.min(delta, 0.1);
     const { slow } = useCar.getState();
     const live = snapshot(car);
@@ -170,7 +181,8 @@ function Markers({ flow }: { flow: Flow }) {
       const pulse = track.pulse ? gate(track.pulse, motion.crank, slow) : 1;
       const travelled = track.rateNow * pulse * FULL_SPEED[slow] * seconds;
       track.offset = MathUtils.euclideanModulo(track.offset + travelled / track.length, 1);
-      const present = track.vanishes ? clamp(Math.abs(track.rateNow) / 0.06, 0, 1) : 1;
+      const filled = track.filled ? state.rates[track.filled] : 1;
+      const present = track.vanishes ? clamp(Math.abs(track.rateNow) / 0.06, 0, 1) : filled;
 
       for (let i = 0; i < track.count; i++) {
         const t = (i / track.count + track.offset) % 1;
@@ -181,8 +193,10 @@ function Markers({ flow }: { flow: Flow }) {
         if (!point || !turn) continue;
         const backwards = track.rateNow < 0;
         size.setScalar(Math.max(1e-4, present * edge * zoom));
+        place.copy(point);
+        if (track.follows) benders.current[track.follows].apply(place);
         matrix.compose(
-          point,
+          place,
           backwards ? flipped.multiplyQuaternions(turn, HALF_TURN) : turn,
           size,
         );
