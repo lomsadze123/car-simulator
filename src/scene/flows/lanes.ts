@@ -1,8 +1,19 @@
 import type { Vec3 } from '../../data/views';
 import type { FlowId, FlowRates } from '../../sim/flows';
 import { cylinderPhase, VALVE_LIFT, valveLift, type ValveKind } from '../../sim/kinematics';
+import { ABS, type BrakeLine, LEAKING_LINE, LINES, MASTER_LINES } from '../brakes/layout';
 import { EXHAUST_LINE, FRONT_AXLE, HALF_TRACK, WHEEL_RADIUS } from '../chassis/layout';
+import { BLOWER, BOX, COMPRESSOR, CONDENSER, DUCTS, PIPES, VALVE } from '../climate/layout';
+import { COOLER, HOSES } from '../cvt/hoses';
 import { DIFF, IDLER, PRIMARY, SECONDARY, Z } from '../cvt/layout';
+import {
+  CABIN_BOX,
+  CABLES,
+  COMPUTER,
+  ENGINE_BOX,
+  LOW_BEAM,
+  PUMP as FUEL_PUMP,
+} from '../electric/layout';
 import { camAxis, CRANK, CYLINDERS, cylinderZ, valveSeat } from '../engine/layout';
 import { AIR_HOSE, HEADERS, LOWER_HOSE, RUNNERS, UPPER_HOSE } from '../engine/pipes';
 
@@ -16,7 +27,12 @@ export type LaneLook =
   | 'coolant-engine'
   | 'coolant-out'
   | 'coolant-radiator'
-  | 'coolant-back';
+  | 'coolant-back'
+  | 'high-pressure'
+  | 'low-pressure'
+  | 'air-outside'
+  | 'air-cooled'
+  | 'air-vent';
 
 type NumberKey = {
   [K in keyof FlowRates]: FlowRates[K] extends number ? K : never;
@@ -40,8 +56,12 @@ export interface Lane {
   pulse?: Pulse;
   /** Gone when nothing flows. Liquids stay where they are. */
   vanishes?: boolean;
+  /** How full its pipe is. Without this it is always full. */
+  filled?: NumberKey;
   /** The car model has no pipe here, so the lane draws a thin one. */
   channel?: boolean;
+  /** Its end moves with a wheel: a hose bends near the wheel, a drive shaft along all of it. */
+  follows?: 'hose' | 'shaft';
 }
 
 const back = (points: readonly Vec3[]) => [...points].reverse();
@@ -262,6 +282,7 @@ const oil = (id: string, points: readonly Vec3[], after?: readonly string[]): La
   ...(after && { after }),
 });
 const HEAD_FEED: Vec3 = [1.45, 0.72, 0.4];
+const hosePoints = (id: string) => HOSES.find((hose) => hose.id === id)?.points ?? [];
 const OIL: Lane[] = [
   oil('oil-pickup', [[1.52, 0.312, 0.2], [1.515, 0.316, 0.33], OIL_PUMP]),
   oil(
@@ -317,6 +338,14 @@ const OIL: Lane[] = [
     ]),
     rate: 'cvtFluid',
   },
+  {
+    ...oil('oil-cvt-cooler', [
+      ...back(hosePoints('fluid-out')),
+      COOLER.at,
+      ...hosePoints('fluid-back'),
+    ]),
+    rate: 'cvtFluid',
+  },
 ];
 
 const power = (
@@ -357,8 +386,8 @@ const POWER: Lane[] = [
     ],
     ['power-crank'],
   ),
-  ...([-1, 1] as const).map((side) =>
-    power(
+  ...([-1, 1] as const).map((side): Lane => ({
+    ...power(
       side < 0 ? 'power-left' : 'power-right',
       'wheels',
       [
@@ -368,7 +397,8 @@ const POWER: Lane[] = [
       ],
       ['power-belt'],
     ),
-  ),
+    follows: 'shaft',
+  })),
   {
     id: 'power-lost',
     flow: 'power',
@@ -385,7 +415,271 @@ const POWER: Lane[] = [
   },
 ];
 
-export const LANES: readonly Lane[] = [...AIR, ...FUEL, ...EXHAUST, ...COOLANT, ...OIL, ...POWER];
+const brakeLane = (id: string, points: readonly Vec3[]): Lane => ({
+  id: `brake-${id}`,
+  flow: 'brake',
+  rate: 'brake',
+  look: 'plain',
+  points,
+  follows: 'hose',
+});
+/** Each half feeds one front wheel and the rear wheel across from it. */
+const HALVES: readonly (readonly BrakeLine['id'][])[] = [
+  [LEAKING_LINE, 'rear-right'],
+  ['front-right', 'rear-left'],
+];
+const BRAKE: Lane[] = HALVES.flatMap((wheels, i) => {
+  const master = `master-${i + 1}`;
+  const lanes = [
+    brakeLane(master, [...(MASTER_LINES[i] ?? []), ABS.at]),
+    ...LINES.filter(({ id }) => wheels.includes(id)).map(({ id, points }) => ({
+      ...brakeLane(id, [ABS.at, ...points]),
+      after: [`brake-${master}`],
+    })),
+  ];
+  return wheels.includes(LEAKING_LINE)
+    ? lanes.map((lane): Lane => ({ ...lane, filled: 'leakingHalf' }))
+    : lanes;
+});
+
+const refrigerant = (
+  id: string,
+  look: LaneLook,
+  points: readonly Vec3[],
+  after?: string,
+): Lane => ({
+  id: `refrigerant-${id}`,
+  flow: 'refrigerant',
+  rate: 'refrigerant',
+  look,
+  points,
+  ...(after && { after: [`refrigerant-${after}`] }),
+});
+const [COOL_X, COOL_Y] = CONDENSER.at;
+const REFRIGERANT: Lane[] = [
+  refrigerant('hot', 'high-pressure', PIPES.hot.points, 'compressor'),
+  // Down through the condenser, from one side to the other.
+  refrigerant(
+    'condenser',
+    'high-pressure',
+    [
+      [COOL_X, COOL_Y + 0.145, 0.33],
+      [COOL_X, COOL_Y + 0.14, -0.27],
+      [COOL_X, COOL_Y + 0.06, -0.28],
+      [COOL_X, COOL_Y + 0.05, 0.27],
+      [COOL_X, COOL_Y - 0.03, 0.28],
+      [COOL_X, COOL_Y - 0.04, -0.29],
+      [COOL_X, COOL_Y - 0.11, -0.29],
+      [COOL_X, COOL_Y - 0.12, 0.33],
+    ],
+    'hot',
+  ),
+  refrigerant('liquid', 'high-pressure', PIPES.liquid.points, 'condenser'),
+  refrigerant(
+    'coil',
+    'low-pressure',
+    [
+      PIPES.liquid.points.at(-1) ?? VALVE,
+      [0.96, 0.78, 0.14],
+      [0.91, 0.77, BOX.coil[2]],
+      [0.76, 0.76, BOX.coil[2]],
+      [0.75, 0.69, BOX.coil[2]],
+      [0.9, 0.68, BOX.coil[2]],
+      [0.9, 0.6, BOX.coil[2]],
+      [0.76, 0.59, BOX.coil[2]],
+      [0.86, 0.565, BOX.coil[2]],
+      [0.97, 0.66, 0.15],
+      PIPES.cold.points[0] ?? VALVE,
+    ],
+    'liquid',
+  ),
+  refrigerant('cold', 'low-pressure', PIPES.cold.points, 'coil'),
+  refrigerant(
+    'compressor',
+    'high-pressure',
+    [
+      PIPES.cold.points.at(-1) ?? VALVE,
+      [COMPRESSOR.at[0] - 0.03, COMPRESSOR.at[1] + 0.02, COMPRESSOR.scrollZ],
+      [COMPRESSOR.at[0], COMPRESSOR.at[1] - 0.025, COMPRESSOR.scrollZ],
+      [COMPRESSOR.at[0] + 0.02, COMPRESSOR.at[1] + 0.01, COMPRESSOR.scrollZ],
+      PIPES.hot.points[0] ?? VALVE,
+    ],
+    'cold',
+  ),
+];
+
+const cabinAir = (
+  id: string,
+  rate: 'cabinAir' | 'heated' | 'past',
+  look: LaneLook,
+  points: readonly Vec3[],
+  after?: readonly string[],
+): Lane => ({
+  id: `cabin-air-${id}`,
+  flow: 'cabin-air',
+  rate,
+  look,
+  vanishes: true,
+  points,
+  ...(after && { after: after.map((name) => `cabin-air-${name}`) }),
+});
+const BEHIND_COIL: Vec3 = [0.82, 0.68, 0.07];
+const BOX_TOP: Vec3 = [0.82, 0.81, 0];
+const CABIN_AIR: Lane[] = [
+  cabinAir('in', 'cabinAir', 'air-outside', [
+    [1.12, 0.98, 0.42],
+    [0.98, 0.93, 0.42],
+    [0.87, 0.85, 0.42],
+    BLOWER.at,
+    [0.84, 0.68, 0.33],
+    [0.835, 0.68, 0.24],
+  ]),
+  ...[-0.06, 0.06].map((dy, i) =>
+    cabinAir(
+      `coil-${i}`,
+      'cabinAir',
+      'air-cooled',
+      [[0.835, 0.68, 0.24], [0.83, 0.68 + dy, 0.19], [0.82, 0.68 + dy, 0.12], BEHIND_COIL],
+      ['in'],
+    ),
+  ),
+  cabinAir(
+    'past',
+    'past',
+    'air-cooled',
+    [BEHIND_COIL, [0.82, 0.74, 0.04], BOX_TOP],
+    ['coil-0', 'coil-1'],
+  ),
+  cabinAir(
+    'heater',
+    'heated',
+    'air-vent',
+    [
+      BEHIND_COIL,
+      [0.82, 0.62, 0.01],
+      [0.82, 0.615, -0.055],
+      [0.82, 0.66, -0.105],
+      [0.82, 0.77, -0.09],
+      BOX_TOP,
+    ],
+    ['coil-0', 'coil-1'],
+  ),
+  ...DUCTS.map((points, i) => {
+    const [x, y, z] = points.at(-1) ?? BOX_TOP;
+    return cabinAir(
+      `vent-${i}`,
+      'cabinAir',
+      'air-vent',
+      [BOX_TOP, ...points, [x - 0.12, y + 0.01, z], [x - 0.3, y - 0.01, z * 0.95]],
+      ['past', 'heater'],
+    );
+  }),
+];
+
+const current = (
+  id: string,
+  rate: Lane['rate'],
+  points: readonly Vec3[],
+  after?: string,
+  channel = true,
+): Lane => ({
+  id: `current-${id}`,
+  flow: 'current',
+  rate,
+  look: 'plain',
+  vanishes: true,
+  points,
+  ...(channel && { channel: true }),
+  ...(after && { after: [`current-${after}`] }),
+});
+const FUSE_TOP: Vec3 = [ENGINE_BOX.at[0], ENGINE_BOX.at[1] + 0.03, ENGINE_BOX.at[2]];
+const FUSE_SIDE: Vec3 = CABLES.starter.points[0] ?? FUSE_TOP;
+const CURRENT: Lane[] = [
+  current('battery', 'battery', [...CABLES.battery.points, FUSE_TOP], undefined, false),
+  current(
+    'made',
+    'made',
+    [...back(CABLES.alternator.points), ...back(CABLES.starter.points).slice(1), FUSE_TOP],
+    undefined,
+    false,
+  ),
+  current(
+    'starter',
+    'starter',
+    [FUSE_TOP, FUSE_SIDE, ...CABLES.starter.points.slice(1)],
+    'battery',
+    false,
+  ),
+  current('ground', 'battery', back(CABLES.groundEngine.points), undefined, false),
+  current('computer', 'computer', [
+    FUSE_TOP,
+    [1.5, 0.95, -0.24],
+    [1.6, 0.94, -0.3],
+    [1.62, 0.88, -0.5],
+    [1.56, 0.81, -0.565],
+    COMPUTER.at,
+  ]),
+  current('fans', 'fans', [
+    FUSE_TOP,
+    [1.6, 0.93, -0.16],
+    [1.8, 0.86, -0.2],
+    [1.93, 0.77, -0.17],
+    [1.965, 0.58, -0.172],
+  ]),
+  ...([-1, 1] as const).map((side) =>
+    current(side < 0 ? 'lamp-left' : 'lamp-right', side < 0 ? 'leftLamp' : 'lamps', [
+      FUSE_TOP,
+      [1.62, 0.95, -0.12],
+      [1.88, 0.88, side * 0.25],
+      [1.92, 0.82, side * 0.5],
+      [LOW_BEAM[0], LOW_BEAM[1], side * LOW_BEAM[2]],
+    ]),
+  ),
+  current('cabin', 'computer', [
+    FUSE_TOP,
+    [1.36, 0.93, -0.2],
+    [1.12, 0.9, -0.55],
+    [0.95, 0.82, -0.66],
+    [0.86, 0.72, -0.67],
+    CABIN_BOX.at,
+  ]),
+  current(
+    'blower',
+    'blower',
+    [
+      CABIN_BOX.at,
+      [0.9, 0.62, -0.5],
+      [0.93, 0.6, -0.2],
+      [0.94, 0.52, 0.1],
+      [0.9, 0.56, 0.35],
+      [BLOWER.at[0], BLOWER.at[1] - 0.08, BLOWER.at[2]],
+    ],
+    'cabin',
+  ),
+  current('fuel-pump', 'fuelPump', [
+    FUSE_TOP,
+    [1.34, 0.9, -0.24],
+    [1.08, 0.72, -0.62],
+    [0.8, 0.42, -0.72],
+    [0.0, 0.4, -0.72],
+    [-0.3, 0.45, -0.5],
+    [-0.42, 0.53, 0.0],
+    [FUEL_PUMP.x, FUEL_PUMP.top + 0.02, FUEL_PUMP.z],
+  ]),
+];
+
+export const LANES: readonly Lane[] = [
+  ...AIR,
+  ...FUEL,
+  ...EXHAUST,
+  ...COOLANT,
+  ...OIL,
+  ...POWER,
+  ...BRAKE,
+  ...REFRIGERANT,
+  ...CABIN_AIR,
+  ...CURRENT,
+];
 
 /** A valve is open for a third of the cycle, on a smooth curve: one sixth of full lift on average. */
 const AVERAGE_LIFT = VALVE_LIFT / 6;

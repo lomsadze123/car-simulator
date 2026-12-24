@@ -5,11 +5,17 @@ import { useCar } from '../store/useCar';
 import { Body } from './body/Body';
 import { Cabin } from './cabin/Cabin';
 import { CameraRig } from './CameraRig';
+import { Brakes } from './brakes/BrakeParts';
 import { Chassis } from './chassis/Chassis';
+import { Climate } from './climate/ClimateParts';
 import { Cvt } from './cvt/CvtParts';
+import { Electric } from './electric/ElectricParts';
 import { Engine } from './engine/Engine';
 import { Flows } from './flows/Flows';
 import { TagPlacer } from './service/TagPlacer';
+import { Steering } from './steering/SteeringParts';
+import { Bumps, Riding } from './suspension/Riding';
+import { Suspension } from './suspension/SuspensionParts';
 import { useAwake } from './useAwake';
 
 const BAY = '#93a5a8';
@@ -94,12 +100,20 @@ export default function CarScene() {
         ))}
       </Environment>
 
-      <Engine />
-      <Cvt />
-      <Body />
-      <Chassis />
-      <Cabin />
-      <Flows />
+      <Riding>
+        <Engine />
+        <Cvt />
+        <Body />
+        <Chassis />
+        <Suspension />
+        <Steering />
+        <Brakes />
+        <Climate />
+        <Electric />
+        <Cabin />
+        <Flows />
+      </Riding>
+      <Bumps />
 
       {/* One-sided floor: seen from below it disappears. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow>

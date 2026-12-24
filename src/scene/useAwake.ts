@@ -9,8 +9,12 @@ import { useCases } from '../store/useCases';
 const SETTLE_MS = 3000;
 
 /** Things you can change while the car stands still, and see on it. */
-const visible = ({ ignition, selector, brake, throttle, faults }: Live) =>
-  JSON.stringify([ignition, selector, brake, throttle, faults]);
+const visible = (live: Live) => {
+  const { ignition, selector, brake, throttle, parkingBrake, steer, bumpy, faults } = live;
+  const { lights, warmth, ac, blower } = live;
+  const shown = [ignition, selector, brake, throttle, parkingBrake, steer, bumpy, faults];
+  return JSON.stringify([...shown, lights, warmth, ac, blower]);
+};
 
 /** False when nothing in the picture moves. Then drawing can pause, which saves the battery. */
 export function useAwake(): boolean {

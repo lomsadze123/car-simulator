@@ -1,5 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
-import type { Live } from '../../sim/readings';
+import type { Live, Warning } from '../../sim/readings';
 import { BAR_COUNT, bars, needleAngle, SPEED_DIAL, TACHO_DIAL, type Dial } from './dials';
 
 /** Size of the instrument face in metres, and how many pixels are drawn for it. */
@@ -138,9 +138,55 @@ const LAMPS = {
     pen.lineTo(9, 6);
     pen.stroke();
   },
+  brake: (pen: Pen) => {
+    pen.beginPath();
+    pen.arc(0, 0, 13, 0, 2 * Math.PI);
+    pen.moveTo(0, -7);
+    pen.lineTo(0, 2);
+    pen.moveTo(0, 5);
+    pen.lineTo(0, 7);
+    pen.stroke();
+    // The two pads around it
+    pen.beginPath();
+    pen.arc(0, 0, 20, -0.8, 0.8);
+    pen.stroke();
+    pen.beginPath();
+    pen.arc(0, 0, 20, Math.PI - 0.8, Math.PI + 0.8);
+    pen.stroke();
+  },
+  steering: (pen: Pen) => {
+    pen.beginPath();
+    pen.arc(-5, 0, 14, 0, 2 * Math.PI);
+    pen.moveTo(-19, 0);
+    pen.lineTo(9, 0);
+    pen.moveTo(-5, 0);
+    pen.lineTo(-5, 14);
+    pen.moveTo(18, -12);
+    pen.lineTo(18, 4);
+    pen.moveTo(18, 9);
+    pen.lineTo(18, 13);
+    pen.stroke();
+  },
+  tire: (pen: Pen) => {
+    pen.beginPath();
+    pen.moveTo(-10, 14);
+    pen.bezierCurveTo(-24, 2, -18, -10, -14, -16);
+    pen.moveTo(10, 14);
+    pen.bezierCurveTo(24, 2, 18, -10, 14, -16);
+    pen.moveTo(-10, 14);
+    pen.lineTo(10, 14);
+    pen.moveTo(0, -12);
+    pen.lineTo(0, 1);
+    pen.moveTo(0, 6);
+    pen.lineTo(0, 9);
+    pen.stroke();
+  },
 } as const;
 
 export const DISPLAY = { width: 0.078, height: 0.104 } as const;
+
+/** Yellow lamps: have it checked soon. Red ones: stop. */
+const AMBER_LAMPS: readonly Warning[] = ['check-engine', 'steering', 'tire'];
 
 /** Screen between the dials: speed in km/h, gear, coolant, warning lamps. */
 export function createDisplay() {
@@ -166,11 +212,12 @@ export function createDisplay() {
       pen.fillStyle = '#10181b';
       pen.fillRect(0, 0, width, height);
       if (live.ignition) {
+        const apart = Math.min(62, (width - 44) / live.warnings.length);
         live.warnings.forEach((warning, i) => {
           pen.save();
-          pen.translate(width / 2 + (i - (live.warnings.length - 1) / 2) * 62, 40);
+          pen.translate(width / 2 + (i - (live.warnings.length - 1) / 2) * apart, 40);
           pen.lineWidth = 4;
-          pen.strokeStyle = pen.fillStyle = warning === 'check-engine' ? AMBER : RED;
+          pen.strokeStyle = pen.fillStyle = AMBER_LAMPS.includes(warning) ? AMBER : RED;
           LAMPS[warning](pen);
           pen.restore();
         });

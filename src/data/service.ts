@@ -63,6 +63,7 @@ export const SERVICE_ITEMS = define([
   {
     id: 'cabin-filter',
     name: 'Cabin air filter',
+    part: 'cabin-filter',
     why: 'It cleans the air for the cabin. A blocked one gives weak air flow and foggy windows.',
     source: 'practice',
   },
@@ -70,21 +71,22 @@ export const SERVICE_ITEMS = define([
     id: 'drive-belt',
     name: 'Drive belt check',
     part: 'drive-belt',
-    why: 'It turns the alternator and the water pump. If it breaks, the engine overheats soon.',
+    why: 'It turns the alternator, the water pump and the A/C compressor. If it breaks, the engine overheats soon.',
     source: 'practice',
   },
   {
     id: 'brake-check',
     name: 'Brake pads and discs check',
-    part: 'brakes',
+    part: 'front-brakes',
     why: 'Worn pads damage the discs and make the way to stop longer.',
     source: 'practice',
   },
   {
     id: 'brake-fluid',
     name: 'Brake fluid',
-    part: 'brakes',
+    part: 'brake-booster',
     why: 'It takes up water from the air over the years. Then it can boil during hard braking.',
+    note: 'Mitsubishi uses DOT 4 here. Never fill in anything else.',
     source: 'practice',
   },
   {

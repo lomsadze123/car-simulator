@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLOW_IDS } from '../../sim/flows';
 import { VALVE_MIDDLE } from '../../sim/kinematics';
+import { buildBody } from '../body/panels';
 import { boundsOf } from '../bounds';
 import { PART_SPACE } from '../space';
 import { gate, LANES, type Lane } from './lanes';
@@ -51,6 +52,29 @@ describe('lanes', () => {
     const ends = ['power-left', 'power-right'].map((id) => last(lane(id))[2]);
     expect(ends[0]).toBeLessThan(-0.6);
     expect(ends[1]).toBeGreaterThan(0.6);
+  });
+});
+
+describe('lanes of climate and electricity', () => {
+  it('bring the refrigerant back to where it started', () => {
+    const loop = LANES.filter((l) => l.flow === 'refrigerant');
+    for (const l of loop) expect(l.after, l.id).toHaveLength(1);
+    const pressure = Object.fromEntries(loop.map((l) => [l.id, l.look]));
+    expect(pressure['refrigerant-liquid']).toBe('high-pressure');
+    expect(pressure['refrigerant-cold']).toBe('low-pressure');
+  });
+
+  it('send the cabin air past the heater or through it, then to four vents', () => {
+    expect(lane('cabin-air-past').rate).toBe('past');
+    expect(lane('cabin-air-heater').rate).toBe('heated');
+    expect(LANES.filter((l) => l.id.startsWith('cabin-air-vent'))).toHaveLength(4);
+  });
+
+  it('bring electricity to the lamps, where the body has them', () => {
+    const lamps = buildBody().headlight.lamps[0]!;
+    expect(gap(last(lane('current-lamp-right')), lamps)).toBeLessThan(0.02);
+    expect(last(lane('current-lamp-left'))[2]).toBeCloseTo(-lamps[2], 1);
+    expect(lane('current-lamp-left').rate).toBe('leftLamp');
   });
 });
 

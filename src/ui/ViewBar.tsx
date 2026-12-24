@@ -1,5 +1,6 @@
 import { VIEWS } from '../data/views';
 import type { Mode } from '../data/modes';
+import { useSound } from '../store/sound';
 import { useCar } from '../store/useCar';
 
 const MODES: readonly { id: Mode; name: string }[] = [
@@ -8,6 +9,22 @@ const MODES: readonly { id: Mode; name: string }[] = [
   { id: 'explode', name: 'Exploded' },
   { id: 'cut', name: 'Cutaway' },
 ];
+
+function SoundButton() {
+  const { sound, toggleSound } = useSound();
+  return (
+    <div className="segmented">
+      <button
+        type="button"
+        aria-pressed={sound === 'on'}
+        disabled={sound === 'none'}
+        onClick={toggleSound}
+      >
+        {sound === 'none' ? 'No sound here' : 'Sound'}
+      </button>
+    </div>
+  );
+}
 
 export function ViewBar() {
   const { view, mode, showView, setMode } = useCar();
@@ -20,12 +37,15 @@ export function ViewBar() {
           </button>
         ))}
       </div>
-      <div className="segmented" role="group" aria-label="Display">
-        {MODES.map(({ id, name }) => (
-          <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>
-            {name}
-          </button>
-        ))}
+      <div className="view-tools">
+        <div className="segmented" role="group" aria-label="Display">
+          {MODES.map(({ id, name }) => (
+            <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <SoundButton />
       </div>
     </div>
   );

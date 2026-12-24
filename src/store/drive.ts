@@ -36,6 +36,17 @@ interface DriveState {
   setThrottle: (value: number) => void;
   setBrake: (value: number) => void;
   setAmbient: (celsius: number) => void;
+  setSlope: (percent: number) => void;
+  /** -1 full left to 1 full right. */
+  setSteer: (value: number) => void;
+  toggleBumpy: () => void;
+  toggleParkingBrake: () => void;
+  toggleLights: () => void;
+  toggleAc: () => void;
+  /** Cabin fan, 0 to 1. */
+  setBlower: (value: number) => void;
+  /** 0 cold to 1 hot. */
+  setWarmth: (value: number) => void;
   coolDown: () => void;
   skipMinute: () => void;
   /** Breaks a part in the current drive. */
@@ -74,6 +85,41 @@ export const useDrive = create<DriveState>()((set) => {
     },
     setAmbient: (celsius) => {
       setAmbient(car, celsius);
+      show();
+    },
+    setSlope: (percent) => {
+      car.controls.slope = percent;
+      show();
+    },
+    setSteer: (value) => {
+      car.controls.steer = value;
+      show();
+    },
+    toggleBumpy: () => {
+      car.controls.bumpy = !car.controls.bumpy;
+      show();
+    },
+    toggleParkingBrake: () => {
+      car.controls.parkingBrake = !car.controls.parkingBrake;
+      show();
+    },
+    toggleLights: () => {
+      car.controls.lights = !car.controls.lights;
+      show();
+    },
+    toggleAc: () => {
+      const { controls } = car;
+      controls.ac = !controls.ac;
+      // Without air the A/C stays off, and that would look like a fault.
+      if (controls.ac && controls.blower === 0) controls.blower = 0.5;
+      show();
+    },
+    setBlower: (value) => {
+      car.controls.blower = value;
+      show();
+    },
+    setWarmth: (value) => {
+      car.controls.warmth = value;
       show();
     },
     coolDown: () => show(coolDown(car)),

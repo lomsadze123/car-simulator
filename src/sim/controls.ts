@@ -1,3 +1,5 @@
+import { soakClimate } from './climate';
+import { soakBattery } from './electric';
 import type { Selector, Sim } from './state';
 import { speedKmh } from './step';
 
@@ -52,11 +54,15 @@ export function setAmbient(sim: Sim, ambient: number): void {
 export function coolDown(sim: Sim): Refusal {
   if (sim.engine.running || sim.engine.cranking) return 'Switch the engine off first.';
   soak(sim);
+  soakBattery(sim);
   return null;
 }
 
-function soak({ heat, controls }: Sim): void {
+function soak(sim: Sim): void {
+  const { heat, brakes, controls } = sim;
+  soakClimate(sim);
   heat.coolant = heat.oil = heat.catalyst = controls.ambient;
+  brakes.front = brakes.rearLeft = brakes.rearRight = brakes.fluidTemp = controls.ambient;
   heat.thermostat = 0;
   heat.fan = false;
 }

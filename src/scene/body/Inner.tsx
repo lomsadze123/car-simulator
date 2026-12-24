@@ -36,10 +36,11 @@ const beam = (from: readonly [number, number, number], to: readonly [number, num
   size: from.map((v, i) => Math.abs((to[i] ?? 0) - v)) as [number, number, number],
 });
 const BEAMS = [
-  beam([1.0, 0.57, 0.535], [2.02, 0.65, 0.58]),
-  beam([1.0, 0.57, -0.58], [2.02, 0.65, -0.535]),
+  beam([1.0, 0.58, 0.49], [2.02, 0.65, 0.53]),
+  beam([1.0, 0.58, -0.53], [2.02, 0.65, -0.49]),
   beam([2.0, 0.79, -0.6], [2.04, 0.825, 0.6]),
-  beam([2.05, 0.44, -0.44], [2.11, 0.54, 0.44]),
+  // Room behind it for the condenser.
+  beam([2.1, 0.44, -0.44], [2.145, 0.54, 0.44]),
   beam([1.99, 0.3, -0.4], [2.03, 0.34, 0.4]),
 ];
 

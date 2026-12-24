@@ -5,7 +5,9 @@ import { useCases, type CaseName } from '../store/useCases';
 export function SymptomPicker({ name }: { name: CaseName }) {
   const chosen = useCases((state) => state[name].symptoms);
   const toggle = useCases((state) => state.toggleSymptom);
-  const [open, setOpen] = useState(chosen.length === 0);
+  const [unfolded, setOpen] = useState(chosen.length === 0);
+  // With nothing ticked, a closed list would be an empty page.
+  const open = unfolded || chosen.length === 0;
   return (
     <section className="symptoms" aria-label="Symptoms">
       <h2>What you notice</h2>
@@ -18,7 +20,10 @@ export function SymptomPicker({ name }: { name: CaseName }) {
                 <input
                   type="checkbox"
                   checked={chosen.includes(symptom.id)}
-                  onChange={() => toggle(name, symptom.id)}
+                  onChange={() => {
+                    setOpen(true);
+                    toggle(name, symptom.id);
+                  }}
                 />
                 {symptom.name}
               </label>
@@ -32,7 +37,7 @@ export function SymptomPicker({ name }: { name: CaseName }) {
           ))}
         </ul>
       )}
-      {(!open || chosen.length > 0) && (
+      {chosen.length > 0 && (
         <div className="action-row">
           <button
             type="button"

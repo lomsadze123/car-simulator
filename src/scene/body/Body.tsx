@@ -35,7 +35,11 @@ interface PanelProps {
 }
 
 function Panel({ id, geometry, color, finish, light, both, left }: PanelProps) {
-  const material = <PartMaterial id={id} color={color} finish={finish} light={light} />;
+  // Of the lights, only one bulb breaks, and it is not a panel.
+  const spared = id === 'lights';
+  const material = (
+    <PartMaterial id={id} color={color} finish={finish} light={light} spared={spared} />
+  );
   return (
     <>
       {!left && (
@@ -166,16 +170,29 @@ function Badge({ at, facing, size }: { at: Vec3; facing: 1 | -1; size: number })
   );
 }
 
-function Lamp({ at, size, color }: { at: Vec3; size: number; color: string }) {
+/** `low` is the one that shines when the lights are on. */
+function Lamp({ at, size, color, low }: { at: Vec3; size: number; color: string; low?: boolean }) {
+  const on = useDrive(({ live }) => live.ignition && live.lights) && low;
+  const leftDark = useDrive(({ live }) => live.faults['headlight-out'] > 0);
+  const shining = (side: 1 | -1) => {
+    if (!on) return 0.35;
+    return side < 0 && leftDark ? 0 : 1.6;
+  };
   const place = (side: 1 | -1) => (
     <group position={[at[0], at[1], at[2] * side]} rotation={[0, -0.75 * side, 0]}>
       <mesh rotation={[0, 0, -Math.PI / 2]}>
         <cylinderGeometry args={[size, size * 0.8, 0.014, 28]} />
-        <PartMaterial id="lights" color={CHROME} finish="metal" />
+        <PartMaterial id="lights" color={CHROME} finish="metal" spared />
       </mesh>
       <mesh position={[0.004, 0, 0]} scale={[0.3, 1, 1]}>
         <sphereGeometry args={[size * 0.72, 24, 16]} />
-        <PartMaterial id="lights" color={color} finish="metal" light={0.35} />
+        <PartMaterial
+          id="lights"
+          color={color}
+          finish="metal"
+          light={shining(side)}
+          spared={!low || side > 0}
+        />
       </mesh>
     </group>
   );
@@ -205,7 +222,7 @@ function FrontEnd({ shapes }: { shapes: Shapes }) {
         <Panel id="lights" geometry={headlight.strip} color={LENS} light={0.25} both />
         <Panel id="lights" geometry={headlight.turn} color={AMBER} both />
         {headlight.lamps.map((at, i) => (
-          <Lamp key={i} at={at} size={i ? 0.036 : 0.042} color={LENS} />
+          <Lamp key={i} at={at} size={i ? 0.036 : 0.042} color={LENS} low={i === 0} />
         ))}
         <Lamp at={fog.lamp} size={0.032} color={LENS} />
         <Panel id="lights" geometry={headlight.glass} color="#eef4f5" finish="lens" both />
@@ -218,7 +235,10 @@ function Tailgate({ shapes, open }: { shapes: Shapes; open: boolean }) {
   const { gate, tailLamp } = shapes;
   const braking = useDrive((state) => state.live.brake > 0);
   const reversing = useDrive((state) => state.live.selector === 'R' && state.live.running);
-  const red = braking ? 1 : 0;
+  const lit = useDrive((state) => state.live.ignition && state.live.lights);
+  let red = 0;
+  if (braking) red = 1;
+  else if (lit) red = 0.3;
   return (
     <>
       <Hinge at={[-1.66, 1.52, 0]} axis="z" angle={-1.35} open={open}>
@@ -243,7 +263,7 @@ function Tailgate({ shapes, open }: { shapes: Shapes; open: boolean }) {
             light={reversing ? 1 : 0}
             both
           />
-          <Panel id="lights" geometry={tailLamp.high} color={RED} light={red} />
+          <Panel id="lights" geometry={tailLamp.high} color={RED} light={braking ? 1 : 0} />
         </PartGroup>
       </Hinge>
       <PartGroup id="lights">

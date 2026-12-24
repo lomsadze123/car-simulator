@@ -13,7 +13,14 @@ import {
   Vector3,
   type BufferGeometry,
 } from 'three';
-import { CLEANED, FLOWS, HOT_COOLANT, type Flow } from '../../data/flows';
+import {
+  CLEANED,
+  FLOWS,
+  HIGH_PRESSURE,
+  HOT_COOLANT,
+  LOW_PRESSURE,
+  type Flow,
+} from '../../data/flows';
 import { MISSING_CYLINDER } from '../../sim/engine';
 import { flowRates, type FlowId, type FlowRates } from '../../sim/flows';
 import { clamp } from '../../sim/math';
@@ -21,6 +28,8 @@ import { snapshot, type Live } from '../../sim/readings';
 import { car } from '../../store/drive';
 import { motion } from '../../store/motion';
 import { useCar, type SlowMotion } from '../../store/useCar';
+import type { Vec3 } from '../../data/views';
+import { createBender } from '../suspension/bend';
 import { gate, LANES, type Lane } from './lanes';
 
 /** Speed of the markers at full flow, m/s. Slower with slow motion, but never frozen. */
@@ -33,6 +42,10 @@ const SPACING: Record<FlowId, number> = {
   coolant: 0.045,
   oil: 0.04,
   power: 0.07,
+  brake: 0.045,
+  refrigerant: 0.04,
+  'cabin-air': 0.04,
+  current: 0.05,
 };
 /** Markers grow from nothing over this distance at both ends of a lane, m. */
 const FADE = 0.03;
@@ -44,8 +57,9 @@ const MARKERS: Record<'gas' | 'liquid' | 'power', BufferGeometry> = {
   liquid: new SphereGeometry(0.0065, 12, 8).scale(1, 1.6, 1),
   power: new ConeGeometry(0.0115, 0.034, 16),
 };
+const GASES: readonly FlowId[] = ['air', 'exhaust', 'cabin-air', 'current'];
 const markerOf = (flow: FlowId) =>
-  flow === 'power' ? 'power' : flow === 'air' || flow === 'exhaust' ? 'gas' : 'liquid';
+  flow === 'power' ? 'power' : GASES.includes(flow) ? 'gas' : 'liquid';
 
 const UP = new Vector3(0, 1, 0);
 const ENGINE_BAY = new Vector3(1.4, 0.5, 0);
@@ -97,10 +111,15 @@ const colors = {
   cleaned: new Color(CLEANED),
   hot: new Color(HOT_COOLANT),
   lost: new Color('#b3141f'),
+  high: new Color(HIGH_PRESSURE),
+  low: new Color(LOW_PRESSURE),
 };
 
 /** Coolant colour by temperature. */
 const warmth = (celsius: number) => clamp((celsius - 20) / 70, 0, 1);
+
+/** Air for the cabin, from a cold day to a hot heater. */
+const warmAir = (celsius: number) => clamp((celsius - 8) / 45, 0, 1);
 
 function paint(out: Color, own: Color, track: Track, index: number, t: number, state: State) {
   const { live, rates } = state;
@@ -131,6 +150,16 @@ function paint(out: Color, own: Color, track: Track, index: number, t: number, s
         colors.hot,
         warmth(MathUtils.lerp(atRadiator, cooled, t)),
       );
+    case 'high-pressure':
+      return out.copy(colors.high);
+    case 'low-pressure':
+      return out.copy(colors.low);
+    case 'air-outside':
+      return out.lerpColors(own, colors.hot, warmAir(live.ambient));
+    case 'air-cooled':
+      return out.lerpColors(own, colors.hot, warmAir(live.climate.evaporator));
+    case 'air-vent':
+      return out.lerpColors(own, colors.hot, warmAir(live.climate.vent));
     case 'coolant-back':
       return out.lerpColors(colors.coolant, colors.hot, warmth(cooled));
   }
@@ -141,7 +170,11 @@ interface State {
   rates: FlowRates;
 }
 
+/** The drive shafts tilt from their inner to their outer joint. */
+const shaftShare = ([, , z]: Vec3) => clamp((Math.abs(z) - 0.2) / 0.42, 0, 1);
+
 const matrix = new Matrix4();
+const place = new Vector3();
 const flipped = new Quaternion();
 const HALF_TURN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
 const size = new Vector3();
@@ -152,12 +185,16 @@ function Markers({ flow }: { flow: Flow }) {
   const mesh = useRef<InstancedMesh>(null);
   // Positions live here and change every frame, so they stay out of React's sight.
   const tracks = useRef<Track[] | null>(null);
+  const benders = useRef<Record<'hose' | 'shaft', ReturnType<typeof createBender>> | null>(null);
   const count = useMemo(() => buildTracks(flow.id).reduce((sum, t) => sum + t.count, 0), [flow]);
   const own = useMemo(() => new Color(flow.color), [flow]);
 
   useFrame(({ camera }, delta) => {
     if (!mesh.current) return;
     tracks.current ??= buildTracks(flow.id);
+    benders.current ??= { hose: createBender(), shaft: createBender(shaftShare) };
+    benders.current.hose.update(car, motion.wheel);
+    benders.current.shaft.update(car, motion.wheel);
     const seconds = Math.min(delta, 0.1);
     const { slow } = useCar.getState();
     const live = snapshot(car);
@@ -170,7 +207,8 @@ function Markers({ flow }: { flow: Flow }) {
       const pulse = track.pulse ? gate(track.pulse, motion.crank, slow) : 1;
       const travelled = track.rateNow * pulse * FULL_SPEED[slow] * seconds;
       track.offset = MathUtils.euclideanModulo(track.offset + travelled / track.length, 1);
-      const present = track.vanishes ? clamp(Math.abs(track.rateNow) / 0.06, 0, 1) : 1;
+      const filled = track.filled ? state.rates[track.filled] : 1;
+      const present = track.vanishes ? clamp(Math.abs(track.rateNow) / 0.06, 0, 1) : filled;
 
       for (let i = 0; i < track.count; i++) {
         const t = (i / track.count + track.offset) % 1;
@@ -181,8 +219,10 @@ function Markers({ flow }: { flow: Flow }) {
         if (!point || !turn) continue;
         const backwards = track.rateNow < 0;
         size.setScalar(Math.max(1e-4, present * edge * zoom));
+        place.copy(point);
+        if (track.follows) benders.current[track.follows].apply(place);
         matrix.compose(
-          point,
+          place,
           backwards ? flipped.multiplyQuaternions(turn, HALF_TURN) : turn,
           size,
         );

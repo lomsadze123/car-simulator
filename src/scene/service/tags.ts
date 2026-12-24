@@ -7,7 +7,7 @@ import { PART_SPACE } from '../space';
 /** There are four of these. The tag hangs on the front right one, which the first view shows. */
 const AT_A_WHEEL: Partial<Record<PartId, Vec3>> = {
   wheels: [FRONT_AXLE, WHEEL_RADIUS * 1.75, HALF_TRACK],
-  brakes: [FRONT_AXLE, WHEEL_RADIUS, HALF_TRACK],
+  'front-brakes': [FRONT_AXLE, WHEEL_RADIUS, HALF_TRACK],
 };
 
 /** The point on a part where its service tag hangs. */

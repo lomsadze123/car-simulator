@@ -29,6 +29,34 @@ describe('useCases', () => {
     expect(find).toEqual(emptyCase());
   });
 
+  it('takes over what another tab wrote, so that neither tab undoes the other', async () => {
+    const storage = fakeStorage();
+    const listeners: ((event: { key: string | null }) => void)[] = [];
+    vi.stubGlobal('window', {
+      addEventListener: (_: string, listener: (typeof listeners)[number]) =>
+        listeners.push(listener),
+      removeEventListener: () => {},
+    });
+    const cases = await open(storage);
+    const { followOtherTabs } = await import('./useCases');
+    followOtherTabs();
+    storage.setItem(KEY, exportCase({ ...MY_CASE, notes: 'from the other tab' }));
+    listeners.forEach((tell) => tell({ key: 'theme-of-another-app' }));
+    expect(cases.getState().mine.notes).toBe('');
+    listeners.forEach((tell) => tell({ key: KEY }));
+    expect(cases.getState().mine.notes).toBe('from the other tab');
+    cases.getState().toggleSymptom('mine', 'weak');
+    expect(storage.map.get(KEY)).toContain('from the other tab');
+  });
+
+  it('keeps whole miles, because the forms accept nothing else', async () => {
+    const cases = await open(fakeStorage());
+    cases.getState().setDetails({ miles: 85000.6 });
+    expect(cases.getState().mine.miles).toBe(85001);
+    cases.getState().setDetails({ miles: null });
+    expect(cases.getState().mine.miles).toBeNull();
+  });
+
   it('switches symptoms on and off', async () => {
     const cases = await open(fakeStorage());
     cases.getState().toggleSymptom('find', 'weak');

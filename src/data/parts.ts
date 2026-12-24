@@ -246,6 +246,35 @@ export const PARTS = define([
     check: 'Confirm the CVT software update was done, then compare target and real pressure.',
   },
   {
+    id: 'cvt-hoses',
+    name: 'CVT fluid cooler and hoses',
+    system: 'cvt',
+    layer: 'open',
+    view: 'under',
+    does: 'Keeps the CVT fluid at the right temperature.',
+    works:
+      'Engine coolant and CVT fluid pass each other in a small metal block on the front of the CVT. On a cold morning the coolant warms the fluid, later it takes heat away. Two hoses carry fluid, two carry coolant. Some cars have a second cooler with two more hoses. It is not shown.',
+    fails:
+      'A hose clamp that was left open at the factory lets the hose slip off. Fluid runs out, the car shakes, then it loses drive. This is safety recall SR-16-005.',
+    check:
+      'A dealer looks at 6 clamps (10 with the second cooler) from below, for free. At home, look for fresh spots under the front left.',
+    specs: ['cvtFluid'],
+  },
+  {
+    id: 'range-switch',
+    name: 'Gear selector switch',
+    system: 'cvt',
+    layer: 'open',
+    view: 'hood',
+    does: 'Tells the CVT computer whether you selected P, R, N or D.',
+    works:
+      'The cable from the gear lever turns a small arm on the CVT. The switch under the arm closes one contact for each position. Its place and shape here are an estimate.',
+    fails:
+      'The signal can drop out for a moment. The computer believes you moved from N to D and holds the engine back: the car hesitates, then pulls. This is safety recall SR-16-006.',
+    check:
+      'Ask a dealer if the SR-16-006 software was installed. It ignores the short dropouts. Also check, with your foot on the brake, that the engine starts in P and N only.',
+  },
+  {
     id: 'differential',
     name: 'Final drive and differential',
     system: 'cvt',
@@ -318,14 +347,30 @@ export const PARTS = define([
   },
   {
     id: 'fuel-tank',
-    name: 'Fuel tank and pump',
+    name: 'Fuel tank',
     system: 'air-fuel',
     layer: 'open',
     view: 'under',
-    does: 'Stores fuel and pushes it to the engine.',
-    works: 'An electric pump inside the tank keeps the fuel line under pressure.',
-    fails: 'Long cranking, or loss of power at high load when pressure drops.',
-    check: 'Listen for a short hum at ignition on. A gauge confirms fuel pressure.',
+    does: 'Stores the fuel under the rear seat, in the safest place of the car.',
+    works:
+      'As fuel leaves, air must come in. Fuel vapour is caught in a filter with charcoal, and the engine burns it later.',
+    fails: 'A smell of fuel, or a check engine light because the cap does not seal.',
+    check: 'Look at the rubber ring of the cap, and close the cap until it clicks.',
+  },
+  {
+    id: 'fuel-pump',
+    name: 'Fuel pump',
+    system: 'air-fuel',
+    layer: 'inside',
+    view: 'under',
+    does: 'Pushes fuel from the tank to the engine, always with the same pressure.',
+    works:
+      'An electric motor hangs in the fuel, which cools it. A strainer keeps dirt out, and a valve lets extra pressure go. The pump runs for two seconds when you switch the ignition on, then again as soon as the engine turns.',
+    fails:
+      'Weak pump: the car is slow and hesitates when you ask for power, but idles well. Dead pump: the starter turns the engine, and it never runs.',
+    check:
+      'In a quiet place, switch the ignition on without starting. You should hear a short hum from the rear seat. A workshop measures the pressure under load.',
+    specs: ['fuelPressure', 'fusePump'],
   },
 
   // Exhaust
@@ -402,14 +447,16 @@ export const PARTS = define([
   },
   {
     id: 'cooling-fan',
-    name: 'Cooling fan',
+    name: 'Cooling fans',
     system: 'cooling',
     layer: 'open',
     view: 'hood',
-    does: 'Pulls air through the radiator when the car is slow or stopped.',
-    works: 'The engine computer switches it on by temperature or when the A/C runs.',
+    does: 'Pull air through radiator and condenser when the car is slow or stopped.',
+    works:
+      'The engine computer switches the radiator fan on by temperature. With the A/C on, it runs as well, together with a second fan for the condenser.',
     fails: 'Temperature climbs in traffic but drops at speed.',
-    check: 'Turn on the A/C with the engine running. The fan should start. Keep hands away.',
+    check: 'Turn on the A/C with the engine running. The fans should start. Keep hands away.',
+    specs: ['fuseFans'],
   },
   {
     id: 'thermostat',
@@ -434,7 +481,93 @@ export const PARTS = define([
     check: 'Look for dried coolant marks below the pump.',
   },
 
-  // Starting and charging
+  // Air conditioning and heating
+  {
+    id: 'ac-compressor',
+    name: 'A/C compressor',
+    system: 'climate',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Pumps the refrigerant around. It sucks in cold gas and pushes out hot gas under high pressure.',
+    works:
+      'The belt always turns the pulley. An electric magnet, the clutch, joins it to the pump inside. There, one spiral moves in small circles inside another. The pockets of gas between them get smaller on the way to the middle. All this takes work from the engine.',
+    fails:
+      'No cold air, a clutch that clicks on and off every few seconds, or noise that stops with the A/C off.',
+    check:
+      'Engine on, A/C on, fan on: the front plate of the pulley must turn with it. Only look, and keep away from the belt.',
+    specs: ['compressor', 'fuseCompressor'],
+  },
+  {
+    id: 'condenser',
+    name: 'Condenser',
+    system: 'climate',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Gives the heat from the cabin to the outside air. It is the flat radiator in front of the real one.',
+    works:
+      'Hot gas comes in at the top. Air cools it until it turns into a warm liquid. The bottle at the side takes water out of it and keeps a small store.',
+    fails:
+      'Stones make small holes, and leaves or dirt block the air. Then the A/C is cold on the road but not in traffic.',
+    check:
+      'Look through the grille with a light. Rinse leaves off gently with water. A high-pressure washer bends the thin fins.',
+    specs: ['refrigerant'],
+  },
+  {
+    id: 'ac-lines',
+    name: 'A/C pipes and expansion valve',
+    system: 'climate',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Carry the refrigerant between engine bay and cabin. The valve lets only a little of it through.',
+    works:
+      'The thin pipe brings warm liquid under high pressure. Behind the tiny opening of the valve the pressure drops, and the liquid gets ice cold at once. The thick pipe brings the gas back to the compressor.',
+    fails:
+      'Refrigerant leaks out slowly at a joint. With too little of it, the clutch clicks on and off and the air is hardly cold.',
+    check:
+      'Look for oily, dusty spots at the joints: oil leaks out together with the gas. Never open a joint yourself, because the gas can freeze your skin and eyes.',
+    specs: ['refrigerant'],
+  },
+  {
+    id: 'climate-box',
+    name: 'Heater and evaporator box',
+    system: 'climate',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Makes the air for the cabin cold, warm, or something between.',
+    works:
+      'All air first goes through the cold coil, where water drips out of it. Then a door sends part of the air through the heater, a small radiator with hot coolant from the engine. The temperature knob moves this door.',
+    fails:
+      'Always hot or always cold when the door sticks. A sweet smell and foggy windows when the heater leaks.',
+    check:
+      'Warm engine: turn the knob slowly from cold to hot. The air must follow. A clicking behind the dashboard points to the motor of the door.',
+  },
+  {
+    id: 'blower',
+    name: 'Cabin fan',
+    system: 'climate',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Blows air through the filter, the box and the vents. It sits below the glove box.',
+    works:
+      'A wheel like in a water mill throws the air outward. A power transistor next to it sets the speed, and the passing air cools it.',
+    fails:
+      'No air at all, or only some speeds work. Then the transistor is the first suspect. Without the fan, the A/C stays off too.',
+    check: 'Try every speed. If nothing happens, look at its fuse in the cabin box first.',
+    specs: ['fuseBlower'],
+  },
+  {
+    id: 'cabin-filter',
+    name: 'Cabin air filter',
+    system: 'climate',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Keeps dust and pollen out of the cabin and off the cold coil.',
+    works: 'Folded paper with a large surface. All air for the cabin goes through it.',
+    fails: 'Weak air although the fan is loud, a musty smell, windows that stay foggy.',
+    check: 'It is behind the glove box. Take it out and hold it against the light.',
+  },
+
+  // Electrical
   {
     id: 'battery',
     name: 'Battery',
@@ -469,6 +602,63 @@ export const PARTS = define([
     check: 'Test the battery first. It causes most no-start problems.',
   },
 
+  {
+    id: 'main-cables',
+    name: 'Main cables and ground',
+    system: 'electrical',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Carry the large currents: from the battery to the starter, from the alternator to the battery, and back.',
+    works:
+      'Electricity needs a way back. The minus side of the battery is bolted to the body and to the engine, so all metal of the car is the way back. That is called ground.',
+    fails:
+      'Rust at one bolt is enough: slow cranking or only a click with a good battery, lights that get dim, strange warnings.',
+    check:
+      'Look for white or green powder at the battery clamps and at the ground bolts. A workshop measures the voltage lost while the starter turns: more than 0.5 V is too much.',
+  },
+  {
+    id: 'engine-fuses',
+    name: 'Fuse box under the hood',
+    system: 'electrical',
+    layer: 'open',
+    view: 'hood',
+    does: 'Protects the large users: fuel pump, fans, headlights, A/C, engine computer.',
+    works:
+      'A fuse is a thin strip of metal that melts first when the current is too high. A relay is a switch: a small current moves it, and it lets a large one through.',
+    fails: 'One thing stops working completely, or the engine turns but does not start.',
+    check:
+      'Ignition off. The lid names every place. Pull the fuse and look at the strip. Replace it only with the same number of amps. If it melts again, look for the reason.',
+    specs: ['fusePump', 'fuseCompressor', 'fuseFans', 'fuseLowBeam'],
+  },
+  {
+    id: 'cabin-fuses',
+    name: 'Fuse box in the cabin',
+    system: 'electrical',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Protects the cabin: fan, lamps, sockets, wipers, windows. It is under the dashboard, left of the pedals.',
+    works:
+      'Some circuits stay on when the car is parked, for the clock, the alarm and the locks. They need very little.',
+    fails:
+      'If something else stays on too, the battery is empty after a night or a few days of standing.',
+    check:
+      'Unplug everything from the sockets first. With a meter at the battery, pull one fuse after the other: when the current drops, you have found the circuit.',
+    specs: ['fuseBlower', 'fuseLamps', 'fuseSocket'],
+  },
+  {
+    id: 'engine-computer',
+    name: 'Engine computer',
+    system: 'electrical',
+    layer: 'open',
+    view: 'hood',
+    does: 'Decides about fuel, spark, idle speed, fans and A/C, and stores the codes. Its place here is an estimate.',
+    works:
+      'It reads all sensors, many times per second, and compares them with maps in its memory. When a value cannot be right, it stores a code and switches the check engine light on.',
+    fails: 'Very rarely. Bad plugs, water or low voltage cause most of its strange behaviour.',
+    check:
+      'Test battery, grounds and plugs first. A new computer is the last thing to buy, and it must be programmed for the car.',
+  },
+
   // Wheels, brakes, steering
   {
     id: 'wheels',
@@ -478,41 +668,161 @@ export const PARTS = define([
     view: 'outside',
     does: 'Carry the car and pass every push, stop and turn to the road.',
     works: 'Only the front wheels are driven on this car.',
-    fails: 'Vibration that grows with road speed (balance), or a hum from uneven wear.',
-    check: 'Check pressure when cold, using the sticker in the driver door opening.',
+    fails:
+      'Shaking at one range of speed (balance), a car that drifts to one side (low tire), or a hum from uneven wear.',
+    check:
+      'Check pressure when cold, using the sticker in the driver door opening. Compare the wear on the inner and outer edge of each tire.',
   },
   {
-    id: 'brakes',
-    name: 'Brakes',
+    id: 'front-brakes',
+    name: 'Front brakes',
     system: 'chassis',
     layer: 'inside',
     view: 'under',
-    does: 'Slow the car by turning movement into heat.',
-    works: 'Fluid pressure from the pedal squeezes pads against the discs.',
-    fails: 'Squeal, grinding, or a pulsing pedal when braking.',
-    check: 'Look at pad thickness through the wheel. Grinding means have it checked now.',
+    does: 'Do most of the stopping, usually about two thirds of it. Speed turns into heat here.',
+    works:
+      'Fluid pushes one piston against the inner pad. The caliper can slide, so the same push pulls the outer pad from the other side. Air blows through the gaps inside the disc and carries the heat away. The space between pads and disc is drawn larger than real.',
+    fails:
+      'Squeal and later grinding from worn pads. A pedal that shakes while braking from an uneven disc.',
+    check:
+      'Look at the outer pad through the wheel. Many workshops replace pads at 3 mm of lining. The inner pad often wears first, so have the wheel taken off once in a while.',
+    specs: ['frontDisc', 'brakeFluid'],
   },
   {
-    id: 'suspension',
-    name: 'Springs and shock absorbers',
+    id: 'rear-brakes',
+    name: 'Rear brakes with parking brake',
     system: 'chassis',
     layer: 'inside',
     view: 'under',
-    does: 'Keep the tires on the road and the ride smooth.',
-    works: 'Springs take the bump. Shock absorbers stop the bouncing afterwards.',
-    fails: 'Clunks over bumps, bouncing, or uneven tire wear.',
-    check: 'Look for oil on the shock absorbers and worn rubber in the links.',
+    does: 'Help the front brakes, and hold the parked car.',
+    works:
+      'The pedal uses fluid, like at the front. The parking brake uses a cable: it turns a small lever on the caliper, and a shaft inside presses the same piston out. That shaft also adjusts itself as the pads wear.',
+    fails:
+      'Safety recall SR-18-002: water gets into the caliper and the shaft rusts. Then the brake sticks and gets hot, or the parking brake no longer holds. On cars built from 9 August 2014, the self-adjusting can fail too.',
+    check:
+      'After a drive with little braking, hold your hand near each rear wheel, without touching. Both should be about equally warm. A dealer checks both calipers for free if the recall is still open.',
+    specs: ['rearDisc', 'brakeFluid'],
+  },
+  {
+    id: 'brake-booster',
+    name: 'Brake booster and master cylinder',
+    system: 'chassis',
+    layer: 'open',
+    view: 'hood',
+    does: 'Makes your foot several times stronger and turns its push into fluid pressure.',
+    works:
+      'The engine sucks air out of the large round can. When you press the pedal, outside air enters on one side only and pushes with you. With the engine off, the stored vacuum is enough for two or three presses.',
+    fails: 'A very hard pedal and little braking, often with a hiss. Or a pedal that slowly sinks.',
+    check:
+      'Engine off: press the pedal five times, then keep your foot on it and start the engine. The pedal should go down a little by itself. The fluid must be between the marks on the tank.',
+    specs: ['brakeFluid', 'brakeFluidBoils'],
+  },
+  {
+    id: 'brake-lines',
+    name: 'Brake lines and ABS unit',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Carry the pressure to all four wheels. ABS keeps the wheels turning in a hard stop, so you can still steer.',
+    works:
+      'Steel pipes run under the floor, and rubber hoses let the wheels move. There are two separate halves, so one leak cannot take all of the brakes. When a wheel is about to stop turning, ABS lets some pressure go, many times per second.',
+    fails: 'A soft or sinking pedal, wet spots at a wheel, the red brake light or the ABS light.',
+    check:
+      'Look for wet or cracked hoses behind the front wheels. A workshop can measure the boiling point of the fluid in a minute.',
+    specs: ['brakeFluid', 'brakeFluidBoils'],
+  },
+  {
+    id: 'wheel-hubs',
+    name: 'Wheel hubs and bearings',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Hold the wheels, and let them turn with almost no friction.',
+    works:
+      'The wheel and the brake disc are bolted to the hub. The hub turns on two rows of steel balls inside a housing. At the front, that housing also turns when you steer, and the drive shaft goes through the middle.',
+    fails: 'A hum that rises with road speed, or a wheel that can be rocked.',
+    check:
+      'On an empty road, note if the hum changes in a long bend. A workshop lifts the car, turns each wheel by hand and rocks it.',
+  },
+  {
+    id: 'front-suspension',
+    name: 'Front struts and lower arms',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Let each front wheel move up and down, and keep the tire on the road.',
+    works:
+      'Each strut is a spring with a shock absorber inside. The spring takes the bump, and oil squeezed through small holes stops the bouncing. A lower arm holds the bottom of the wheel in place, and a ball joint at its end lets the wheel steer.',
+    fails: 'Bouncing after bumps, clunks, or uneven tire wear.',
+    check:
+      'Push one corner of the car down hard and let go: it should come up and stop. Look for wet oil on the struts. A thin film can be normal.',
+  },
+  {
+    id: 'rear-suspension',
+    name: 'Rear springs and links',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Let each rear wheel move by itself, and keep it pointing straight ahead.',
+    works:
+      'Several links hold each wheel: one runs forward, the others run to the middle of the car. Spring and shock absorber stand apart from each other, which leaves more room for the trunk.',
+    fails: 'Clunks from the back, a car that hangs low, or rear tires that wear on one edge.',
+    check: 'Look for cracked rubber where the links are bolted, and for wet shock absorbers.',
+  },
+  {
+    id: 'stabilizer-bars',
+    name: 'Stabilizer bars',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'Keep the body more level in bends.',
+    works:
+      'A steel bar joins the left and right wheel. When one wheel goes up more than the other, the bar is twisted and pushes back. When both go up together, it only turns along and does nothing. A small link joins each end to the strut.',
+    fails: 'Knocking on small bumps at low speed, from a worn link or its rubber.',
+    check:
+      'With the car parked and the wheels turned, shake each link by hand. It must not rattle.',
+  },
+  {
+    id: 'cross-member',
+    name: 'Front cross member',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'under',
+    does: 'A strong steel frame under the engine. It holds both lower arms, the steering rack and the rear engine mount.',
+    works:
+      'All forces from the front wheels go through it into the body: braking, bends and bumps.',
+    fails:
+      'Two safety recalls: in states with salted winter roads it can rust through, until a lower arm comes off and the wheel is no longer held. Mitsubishi names no warning before that.',
+    check:
+      'Look up your VIN for SR-20-003 and SR-21-001. The recalls only cover cars that were ever registered in those states. A dealer looks at it and protects or replaces it for free.',
   },
   {
     id: 'steering-rack',
-    name: 'Steering rack',
+    name: 'Steering rack and tie rods',
     system: 'chassis',
     layer: 'inside',
     view: 'under',
     does: 'Turns steering wheel movement into left and right movement of the front wheels.',
-    works: 'A small gear on the steering shaft slides a toothed bar sideways.',
-    fails: 'Play in the wheel, knocks, or heavy steering.',
-    check: 'With the car parked, rock the wheel gently and feel for a loose point.',
+    works:
+      'A small gear on the steering shaft slides a toothed bar sideways. A tie rod at each end pushes or pulls an arm on the wheel. The inner wheel turns more, because it drives the smaller circle.',
+    fails: 'A car that wanders, play in the steering wheel, or knocks when you turn.',
+    check:
+      'Engine on, wheels straight, car parked: turn the steering wheel gently left and right. The wheels should follow at once. Look for torn rubber boots too.',
+    specs: ['steeringAngle', 'steeringPlay', 'turningCircle'],
+  },
+  {
+    id: 'steering-column',
+    name: 'Steering column and power steering motor',
+    system: 'chassis',
+    layer: 'inside',
+    view: 'hood',
+    does: 'Joins the steering wheel with the rack, and adds the force of an electric motor.',
+    works:
+      'A sensor feels how hard you twist the shaft. A computer then lets the motor push in the same direction through a small gear. It helps most when parking and least at high speed. There is no belt, pump or fluid.',
+    fails: 'The steering lamp comes on and the steering wheel gets heavy. You can still steer.',
+    check:
+      'Turn the wheel from side to side with the engine off, then with the engine on. It must get much lighter.',
+    specs: ['steeringForce', 'steeringPlay'],
   },
 
   // Cabin
@@ -534,8 +844,9 @@ export const PARTS = define([
     layer: 'inside',
     view: 'cabin',
     does: 'Steers the car and holds the horn and driver airbag.',
-    works: 'A shaft links it to the steering rack.',
-    fails: 'Shaking at speed often comes from wheel balance. Shaking on braking, from the discs.',
+    works: 'A shaft links it to the steering rack. An electric motor on that shaft helps you.',
+    fails:
+      'Shaking at speed often comes from wheel balance. Shaking on braking, from the discs. Clicks or creaks from the wheel itself often come from a plastic part behind it that needs grease.',
     check: 'Note the speed when it shakes and if braking changes it.',
   },
   {
@@ -548,6 +859,19 @@ export const PARTS = define([
     works: 'It tells the CVT which clutch to use. Ratio changes happen by themselves.',
     fails: 'A thump when selecting D or R can point to mounts or CVT pressure.',
     check: 'Hold the brake, move from P to D, and feel how fast and smooth it takes up.',
+  },
+  {
+    id: 'parking-brake',
+    name: 'Parking brake lever',
+    system: 'cabin',
+    layer: 'inside',
+    view: 'cabin',
+    does: 'Holds the parked car, so that P does not carry all of the weight.',
+    works:
+      'The lever pulls two cables under the floor, one to each rear brake. It needs no fluid and no engine, so it also helps in an emergency.',
+    fails: 'The lever comes up further than before, or the car moves on a slope.',
+    check:
+      'On a gentle slope with nobody around: foot on the brake, lever up, select N, then slowly take your foot off. The car must stand. Keep your foot over the brake.',
   },
   {
     id: 'pedals',
@@ -626,9 +950,11 @@ export const PARTS = define([
     layer: 'shell',
     view: 'outside',
     does: 'Let you see and be seen.',
-    works: 'The brake lights come on with the pedal, the white reverse lights with R.',
+    works:
+      'Each headlight has its own fuse, so that both never go dark together. The brake lights come on with the pedal, the white reverse lights with R.',
     fails: 'A dark lamp, or one much brighter than the other after replacing a bulb.',
     check: 'Park close to a wall in the dark and look at the reflections, brake lights too.',
+    specs: ['fuseLowBeam'],
   },
   {
     id: 'windows',

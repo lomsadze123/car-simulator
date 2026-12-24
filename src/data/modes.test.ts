@@ -14,6 +14,7 @@ describe('cutaway', () => {
 
   it('leaves wheels and brakes alone', () => {
     expect(isCutAway('wheels')).toBe(false);
+    expect(isCutAway('front-brakes')).toBe(false);
   });
 });
 
@@ -45,7 +46,15 @@ describe('modeForPart', () => {
   });
 
   it('leaves the cutaway for a part that was cut off', () => {
-    expect(modeForPart('radiator', 'cut')).toBe('solid');
+    expect(modeForPart('intake-manifold', 'cut')).toBe('solid');
+  });
+
+  it('uses X-ray for parts that a solid body hides, although the hood is open', () => {
+    for (const id of ['engine-mounts', 'radiator'] as const) {
+      expect(modeForPart(id, 'solid'), id).toBe('xray');
+      expect(modeForPart(id, 'cut'), id).toBe('xray');
+      expect(modeForPart(id, 'explode'), id).toBe('explode');
+    }
   });
 
   it('stays in the exploded view for engine parts only', () => {
@@ -93,9 +102,61 @@ describe('CVT', () => {
   });
 });
 
+describe('brakes', () => {
+  it('step out of the way of each other, so that nothing hides the caliper', () => {
+    for (const id of ['front-suspension', 'steering-rack', 'brake-lines'] as const) {
+      expect(staysClear(id, 'front-brakes'), id).toBe(false);
+      expect(staysClear(id, 'rear-brakes'), id).toBe(false);
+    }
+  });
+
+  it('show both ends of the lines and of the parking brake cable', () => {
+    expect(staysClear('front-brakes', 'brake-lines')).toBe(true);
+    expect(staysClear('parking-brake', 'rear-brakes')).toBe(true);
+    expect(staysClear('rear-brakes', 'parking-brake')).toBe(true);
+    expect(staysClear('front-brakes', 'parking-brake')).toBe(false);
+  });
+});
+
 describe('cabin parts in the cutaway', () => {
   it('go back to the solid car, because the cutaway opens the engine bay only', () => {
     expect(modeForPart('seats', 'cut')).toBe('solid');
     expect(modeForPart('instrument-cluster', 'cut')).toBe('solid');
+  });
+});
+
+describe('steering and suspension parts', () => {
+  it('show what they are joined to, and hide the crowd around them', () => {
+    expect(staysClear('steering-column', 'steering-rack')).toBe(true);
+    expect(staysClear('steering-wheel', 'steering-column')).toBe(true);
+    expect(staysClear('front-suspension', 'cross-member')).toBe(true);
+    for (const id of ['brake-lines', 'steering-column', 'steering-rack'] as const) {
+      expect(staysClear(id, 'stabilizer-bars'), id).toBe(false);
+      expect(staysClear(id, 'wheel-hubs'), id).toBe(false);
+      expect(staysClear(id, 'front-suspension'), id).toBe(false);
+    }
+  });
+});
+
+describe('air conditioning and electrical parts', () => {
+  it('need X-ray, because dashboard and bumper hide them', () => {
+    for (const id of ['climate-box', 'blower', 'cabin-filter', 'cabin-fuses'] as const) {
+      expect(modeForPart(id, 'solid'), id).toBe('xray');
+      expect(modeForPart(id, 'cut'), id).toBe('xray');
+    }
+    expect(modeForPart('condenser', 'solid')).toBe('xray');
+    expect(modeForPart('engine-fuses', 'solid')).toBe('solid');
+  });
+
+  it('show the whole loop of the refrigerant together', () => {
+    for (const id of ['condenser', 'ac-lines', 'climate-box'] as const) {
+      expect(staysClear(id, 'ac-compressor'), id).toBe(true);
+    }
+  });
+
+  it('show both ends of the thick cables', () => {
+    for (const id of ['battery', 'starter', 'alternator', 'engine-fuses'] as const) {
+      expect(staysClear(id, 'main-cables'), id).toBe(true);
+    }
   });
 });

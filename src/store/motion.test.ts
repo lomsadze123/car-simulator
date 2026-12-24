@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BELT_WHEELS } from '../scene/engine/layout';
 import { pulleyRadii } from '../sim/kinematics';
 import { CVT } from '../sim/params';
 import { createMotion, type MotionStep } from './motion';
@@ -8,6 +9,9 @@ const still: MotionStep = {
   slow: 1,
   rpm: 0,
   fan: false,
+  condenserFan: false,
+  blower: 0,
+  clutch: false,
   turbineRpm: 0,
   primaryRpm: 0,
   wheelRpm: 0,
@@ -40,6 +44,18 @@ describe('motion', () => {
   it('spins the fan only when it is on', () => {
     expect(after({}).fan).toBe(0);
     expect(after({ seconds: 0.1, fan: true }).fan).toBeGreaterThan(0);
+  });
+
+  it('turns the A/C compressor only while its clutch is closed', () => {
+    expect(after({ rpm: 600 }).compressor).toBe(0);
+    const { turns, compressor } = after({ rpm: 600, clutch: true });
+    expect(compressor).toBeCloseTo((turns * BELT_WHEELS.crank.r) / BELT_WHEELS.compressor.r, 6);
+  });
+
+  it('turns cabin fan and condenser fan by themselves', () => {
+    const motion = after({ seconds: 0.01, blower: 0.5, condenserFan: true });
+    expect(motion.blower).toBeCloseTo(motion.condenserFan / 2, 6);
+    expect(motion.fan).toBe(0);
   });
 
   it('turns the wheel-side pulley faster than the wheels by the final drive', () => {

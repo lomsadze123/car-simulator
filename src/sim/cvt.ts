@@ -31,13 +31,51 @@ export function beltGrip(sim: Sim): number {
   const worn = 1 - 0.62 * faults['belt-worn'];
   // A belt that already slips grips less, so it lets go suddenly and grabs suddenly.
   const sliding = Math.abs(cvt.slip) > 15 ? 0.8 : 1;
-  return ((CVT.gripPerMpa * cvt.pressure * primary) / CVT.smallestRadius) * worn * sliding;
+  const squeeze = Math.max(cvt.pressure, CVT.springPressure);
+  return ((CVT.gripPerMpa * squeeze * primary) / CVT.smallestRadius) * worn * sliding;
+}
+
+/**
+ * How well the oil pump is fed, 0 to 1. When the fluid is low, it runs away from the pump as the
+ * car moves, so the pressure drops for moments first and then for good.
+ */
+export function oilSupply({ cvt, time }: Sim): number {
+  if (cvt.fluid === 1) return 1;
+  const slosh = 0.25 * Math.max(0, Math.sin(time * Math.PI));
+  return clamp((cvt.fluid - slosh - 0.3) / 0.3, 0, 1);
+}
+
+/** Largest torque the lock-up clutch can carry, Nm. A burnt lining grips and lets go in turns. */
+export function lockupGrip(sim: Sim): number {
+  const { cvt, faults, time } = sim;
+  const burnt = faults['converter-shudder'] * (0.8 + 0.2 * Math.sin(time * 2 * Math.PI * 7));
+  return CVT.lockupTorque * cvt.lockup * (1 - burnt) * oilSupply(sim);
 }
 
 export function stepCvtControl(sim: Sim, speedKmh: number): void {
+  stepSwitch(sim, speedKmh);
+  stepFluid(sim);
   stepClutches(sim, speedKmh);
   stepRatio(sim);
   stepPressure(sim);
+}
+
+/**
+ * When the switch loses its signal, the computer believes you moved to N. When the signal is
+ * back, it sees N to D and holds the engine back to protect the clutch.
+ */
+function stepSwitch(sim: Sim, speedKmh: number): void {
+  const { cvt, engine, controls, faults, time } = sim;
+  const shaken = controls.selector === 'D' && engine.running && speedKmh > 3;
+  const lost = shaken && time % CVT.dropoutEvery < CVT.dropoutSeconds * faults['range-switch'];
+  if (!lost && !cvt.signal && engine.running) engine.torqueCut = CVT.torqueCutSeconds;
+  cvt.signal = !lost;
+}
+
+/** The pump pushes fluid out of a loose hose while the engine runs. */
+function stepFluid({ cvt, engine, faults }: Sim): void {
+  if (!engine.running) return;
+  cvt.fluid = Math.max(0, cvt.fluid - (faults['cvt-fluid-low'] * DT) / CVT.leakSeconds);
 }
 
 function stepClutches(sim: Sim, speedKmh: number): void {
@@ -56,11 +94,14 @@ function stepRatio(sim: Sim): void {
   const secondaryRpm = (Math.abs(vehicle.wheel) * CVT.finalDrive) / RPM_TO_RAD;
   // The ratio can only change while the pulleys turn.
   if (secondaryRpm < 20) return;
-  const wantedRpm = 1150 + 5000 * controls.throttle ** 1.3;
+  // In N, the accelerator says nothing about the car. The ratio only follows the speed, so that the
+  // pulleys do not race and D fits again. Reverse has one ratio.
+  const pedal = controls.selector === 'D' ? controls.throttle : 0;
+  const wantedRpm = 1150 + 5000 * pedal ** 1.3;
   const wanted =
-    controls.selector === 'D'
-      ? clamp(wantedRpm / secondaryRpm, CVT.highRatio, CVT.lowRatio)
-      : CVT.lowRatio;
+    controls.selector === 'R'
+      ? CVT.lowRatio
+      : clamp(wantedRpm / secondaryRpm, CVT.highRatio, CVT.lowRatio);
   const change = clamp((wanted - cvt.ratio) * 4, -0.9, 1.4);
   cvt.ratio = clamp(cvt.ratio + change * DT, CVT.highRatio, CVT.lowRatio);
 }
@@ -96,5 +137,6 @@ function stepPressure(sim: Sim): void {
   const gain = lerp(30, 14, slow);
   const fastest = lerp(60, 14, slow);
   const rate = clamp(gain * (cvt.targetPressure - seen), -fastest, fastest);
-  cvt.pressure = clamp(cvt.pressure + rate * DT, 0.25, CVT.maxPressure);
+  const supply = oilSupply(sim);
+  cvt.pressure = clamp(cvt.pressure + rate * DT, 0.25 * supply, CVT.maxPressure * supply);
 }

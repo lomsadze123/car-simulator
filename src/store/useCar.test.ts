@@ -85,6 +85,25 @@ describe('useCar', () => {
     expect(useCar.getState()).toMatchObject({ view: 'hood', mode: 'xray', flows: ['oil'] });
   });
 
+  it('shows the cabin air at the heater box, not in the engine bay', () => {
+    useCar.getState().showView('cabin');
+    useCar.getState().toggleFlow('cabin-air');
+    expect(useCar.getState()).toMatchObject({
+      view: 'cabin',
+      mode: 'xray',
+      goal: { kind: 'part', part: 'climate-box' },
+    });
+  });
+
+  it('stays at a part behind the dashboard, which is seen in X-ray already', () => {
+    useCar.getState().reveal('blower');
+    const { goal } = useCar.getState();
+    useCar.getState().toggleFlow('current');
+    expect(useCar.getState()).toMatchObject({ view: 'cabin', mode: 'xray', goal });
+    useCar.getState().toggleFlow('cabin-air');
+    expect(useCar.getState()).toMatchObject({ view: 'cabin', goal });
+  });
+
   it('stops flows when X-ray ends, because solid parts would hide them', () => {
     useCar.getState().toggleFlow('air');
     useCar.getState().setMode('cut');

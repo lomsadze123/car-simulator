@@ -25,7 +25,7 @@ export const FLOWS: readonly Flow[] = [
     name: 'Fuel',
     color: '#c8f060',
     carriers: ['fuel-tank', 'intake-manifold', 'cylinder-head'],
-    actors: ['fuel-injectors', 'valves'],
+    actors: ['fuel-pump', 'fuel-injectors', 'valves'],
   },
   {
     id: 'exhaust',
@@ -38,14 +38,14 @@ export const FLOWS: readonly Flow[] = [
     id: 'coolant',
     name: 'Coolant',
     color: '#0a55c0',
-    carriers: ['radiator', 'engine-block', 'cylinder-head'],
+    carriers: ['radiator', 'engine-block', 'cylinder-head', 'cvt-hoses'],
     actors: ['water-pump', 'thermostat', 'cooling-fan'],
   },
   {
     id: 'oil',
     name: 'Oil',
     color: '#8c4a00',
-    carriers: ['engine-block', 'cylinder-head', 'oil-pan', 'cvt-case', 'cvt-pulleys'],
+    carriers: ['engine-block', 'cylinder-head', 'oil-pan', 'cvt-case', 'cvt-pulleys', 'cvt-hoses'],
     actors: ['crankshaft', 'camshafts', 'valve-body'],
   },
   {
@@ -63,12 +63,44 @@ export const FLOWS: readonly Flow[] = [
       'drive-shafts',
     ],
   },
+  {
+    id: 'brake',
+    name: 'Brake fluid',
+    color: '#00c9ae',
+    carriers: ['brake-booster'],
+    actors: ['brake-lines', 'front-brakes', 'rear-brakes', 'pedals'],
+  },
+  {
+    id: 'refrigerant',
+    name: 'Refrigerant',
+    color: '#8f6bff',
+    carriers: ['condenser', 'ac-lines'],
+    // The box is drawn cut open, so it need not be see-through.
+    actors: ['ac-compressor', 'climate-box'],
+  },
+  {
+    id: 'cabin-air',
+    name: 'Cabin air',
+    color: '#9fd8ff',
+    carriers: ['cabin-filter'],
+    actors: ['blower', 'climate-box'],
+  },
+  {
+    id: 'current',
+    name: 'Electricity',
+    color: '#ff9ad5',
+    carriers: ['main-cables', 'engine-fuses', 'cabin-fuses'],
+    actors: ['battery', 'alternator', 'starter', 'fuel-pump', 'engine-computer', 'lights'],
+  },
 ];
 
 /** Gas that the catalyst has cleaned. */
 export const CLEANED = '#d9d3c8';
 /** Hot coolant. Cold coolant has the colour of the flow. */
 export const HOT_COOLANT = '#ff6b3d';
+/** Refrigerant under high pressure, and behind the expansion valve. */
+export const HIGH_PRESSURE = '#4a1fb8';
+export const LOW_PRESSURE = '#d3c4ff';
 
 export type FlowRole = 'actor' | 'carrier' | 'other';
 

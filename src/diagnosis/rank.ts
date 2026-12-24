@@ -81,6 +81,7 @@ export function nextChecks(evidence: Evidence): CheckId[] {
   return CHECK_IDS.filter(
     (check) =>
       evidence.results[check] === undefined &&
+      (CHECKS[check].onlyWith?.some((id) => evidence.symptoms.includes(id)) ?? true) &&
       CHECKS[check].outcomes.some(({ effects }) => effects.some(({ cause }) => open.has(cause))),
   );
 }

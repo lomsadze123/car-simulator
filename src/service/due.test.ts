@@ -132,12 +132,19 @@ describe('dueParts', () => {
     );
     expect(dueParts(list)).toEqual([
       {
-        part: 'brakes',
+        part: 'cabin-filter',
         due: true,
-        work: [
-          { name: 'Brake fluid', due: true },
-          { name: 'Brake pads and discs check', due: false },
-        ],
+        work: [{ name: 'Cabin air filter', due: true }],
+      },
+      {
+        part: 'brake-booster',
+        due: true,
+        work: [{ name: 'Brake fluid', due: true }],
+      },
+      {
+        part: 'front-brakes',
+        due: false,
+        work: [{ name: 'Brake pads and discs check', due: false }],
       },
     ]);
   });
