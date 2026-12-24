@@ -46,7 +46,15 @@ describe('modeForPart', () => {
   });
 
   it('leaves the cutaway for a part that was cut off', () => {
-    expect(modeForPart('radiator', 'cut')).toBe('solid');
+    expect(modeForPart('intake-manifold', 'cut')).toBe('solid');
+  });
+
+  it('uses X-ray for parts that a solid body hides, although the hood is open', () => {
+    for (const id of ['engine-mounts', 'radiator'] as const) {
+      expect(modeForPart(id, 'solid'), id).toBe('xray');
+      expect(modeForPart(id, 'cut'), id).toBe('xray');
+      expect(modeForPart(id, 'explode'), id).toBe('explode');
+    }
   });
 
   it('stays in the exploded view for engine parts only', () => {

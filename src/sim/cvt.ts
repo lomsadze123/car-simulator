@@ -94,11 +94,14 @@ function stepRatio(sim: Sim): void {
   const secondaryRpm = (Math.abs(vehicle.wheel) * CVT.finalDrive) / RPM_TO_RAD;
   // The ratio can only change while the pulleys turn.
   if (secondaryRpm < 20) return;
-  const wantedRpm = 1150 + 5000 * controls.throttle ** 1.3;
+  // In N, the accelerator says nothing about the car. The ratio only follows the speed, so that the
+  // pulleys do not race and D fits again. Reverse has one ratio.
+  const pedal = controls.selector === 'D' ? controls.throttle : 0;
+  const wantedRpm = 1150 + 5000 * pedal ** 1.3;
   const wanted =
-    controls.selector === 'D'
-      ? clamp(wantedRpm / secondaryRpm, CVT.highRatio, CVT.lowRatio)
-      : CVT.lowRatio;
+    controls.selector === 'R'
+      ? CVT.lowRatio
+      : clamp(wantedRpm / secondaryRpm, CVT.highRatio, CVT.lowRatio);
   const change = clamp((wanted - cvt.ratio) * 4, -0.9, 1.4);
   cvt.ratio = clamp(cvt.ratio + change * DT, CVT.highRatio, CVT.lowRatio);
 }

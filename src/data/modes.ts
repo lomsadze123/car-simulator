@@ -43,6 +43,9 @@ export const isFaint = (id: PartId, mode: Mode) =>
   mode === 'explode' &&
   (AROUND_THE_ENGINE.includes(getPart(id).system) || BEHIND_DASH.includes(id));
 
+/** Bolted low between body and engine, or behind the grille: out of sight even with the hood open. */
+const BEHIND_BODY: readonly PartId[] = ['engine-mounts', 'radiator'];
+
 const ROTATING: Vec3 = [0.42, -0.06, 0];
 
 /** How far each part moves out in the exploded view, m. The block stays where it is. */
@@ -107,7 +110,7 @@ export function modeForPart(id: PartId, current: Mode): Mode {
   if (layer === 'shell') return 'solid';
   if (current === 'explode' && !isFaint(id, 'explode')) return 'explode';
   if (CUT_OPEN.includes(id)) return 'cut';
-  if (BEHIND_DASH.includes(id)) return 'xray';
+  if (BEHIND_DASH.includes(id) || BEHIND_BODY.includes(id)) return 'xray';
   if (view === 'cabin') return current === 'xray' ? 'xray' : 'solid';
   if (current === 'cut' && !isCutAway(id) && !COVERED_IN_CUT.includes(id)) return 'cut';
   if (layer === 'inside') return 'xray';

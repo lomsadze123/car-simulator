@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { runCar } from './store/drive';
 import { pauseSoundWhenHidden } from './store/sound';
 import { useCar } from './store/useCar';
+import { followOtherTabs } from './store/useCases';
 import { DoorButton } from './ui/DoorButton';
 import { BrokenNow } from './ui/BrokenNow';
 import { DriveBar } from './ui/DriveBar';
@@ -22,6 +23,7 @@ export function App() {
   const narrow = useNarrow();
   useEffect(runCar, []);
   useEffect(pauseSoundWhenHidden, []);
+  useEffect(followOtherTabs, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') select(null);
@@ -45,8 +47,10 @@ export function App() {
         </div>
         <DueTags />
         <HoverName />
-        <DoorButton />
-        <SlowMotion />
+        <div className="stage-bottom">
+          <DoorButton />
+          <SlowMotion />
+        </div>
       </main>
       <SidePanel />
       {!narrow && <DriveBar />}

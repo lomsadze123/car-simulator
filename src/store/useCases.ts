@@ -82,7 +82,10 @@ export const useCases = create<CasesState>()((set, get) => {
         else results[check] = { outcome, date: today() };
         return { results };
       }),
-    setDetails: (details) => change('mine', () => details),
+    setDetails: (details) =>
+      change('mine', () =>
+        details.miles ? { ...details, miles: Math.round(details.miles) } : details,
+      ),
     logService: (entry) => {
       changeService(({ log }) => ({
         log: [...log, entry].sort((a, b) => b.date.localeCompare(a.date)),
@@ -109,3 +112,12 @@ export const useCases = create<CasesState>()((set, get) => {
     },
   };
 });
+
+/** Another tab saved something. Without this, the next change here would undo it. */
+export function followOtherTabs(): () => void {
+  const onStorage = ({ key }: StorageEvent) => {
+    if (key === KEY) useCases.setState({ mine: load() });
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+}

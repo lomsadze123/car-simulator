@@ -1,3 +1,4 @@
+import { isCharging } from '../sim/live';
 import type { Live } from '../sim/readings';
 import { CVT, ENGINE, HEAT } from '../sim/params';
 import { useDrive } from '../store/drive';
@@ -45,13 +46,13 @@ function gauges(car: Live): Gauge[] {
     {
       name: 'Catalyst',
       value: `${Math.round(car.catalyst)}`,
-      note: car.catalyst < HEAT.catalystLit ? '°C, too cold to work' : '°C, working',
+      note: car.catalyst < HEAT.catalystLit ? '°C, too cold' : '°C, working',
       fill: car.catalyst / 900,
     },
     {
       name: 'Battery',
       value: car.volts.toFixed(1),
-      note: car.running ? 'V, charging' : 'V',
+      note: isCharging(car) ? 'V, charging' : 'V',
       fill: (car.volts - 6) / 10,
     },
   ];

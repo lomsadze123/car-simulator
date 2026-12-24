@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PARTS } from '../data/parts';
 import { coolDown, setAmbient, startEngine } from './controls';
-import { partReadings } from './live';
+import { isCharging, partReadings } from './live';
 import { snapshot } from './readings';
 import { createSim } from './state';
 import { advance } from './step';
@@ -213,5 +213,16 @@ describe('climate and electrical readings', () => {
     expect(read('lights', sim)).toMatchObject({ Headlights: 'Off' });
     sim.controls.lights = true;
     expect(read('lights', sim)).toMatchObject({ Headlights: 'Left one is dark' });
+  });
+});
+
+describe('isCharging', () => {
+  it('is true only while the alternator fills the battery', () => {
+    const sim = running();
+    expect(isCharging(snapshot(sim))).toBe(true);
+    sim.faults['alternator-weak'] = 1;
+    advance(sim, 5);
+    expect(isCharging(snapshot(sim))).toBe(false);
+    expect(isCharging(snapshot(createSim()))).toBe(false);
   });
 });

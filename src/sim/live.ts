@@ -57,6 +57,10 @@ function joints({ clicking, jointShake }: Live): string {
   return jointShake > 0.05 ? 'Catching, the car shakes' : 'Smooth';
 }
 
+/** Below this voltage, the battery empties although the engine runs. */
+export const isCharging = ({ running, volts }: Pick<Live, 'running' | 'volts'>) =>
+  running && volts > 13;
+
 /** The road ahead in words. */
 export const road = (slope: number) =>
   slope === 0 ? 'Flat' : `${Math.abs(slope)}% ${slope > 0 ? 'up' : 'down'}`;
@@ -248,7 +252,7 @@ const READERS: Partial<Record<PartId, (live: Live) => Record<string, string>>> =
     'Fuel control': c.closedLoop ? 'Uses the O2 sensors' : 'Follows its map',
   }),
   alternator: (c) => ({
-    State: c.running && c.volts > 13 ? 'Charging' : 'Not charging',
+    State: isCharging(c) ? 'Charging' : 'Not charging',
     Voltage: volts(c.volts),
     'Left in the battery': percent(c.battery),
   }),

@@ -129,3 +129,17 @@ describe('cabin vibration', () => {
     expect(idleShake(['mount-worn'])).toBeGreaterThan(idleShake([]) * 2);
   });
 });
+
+describe('rolling in N', () => {
+  it('keeps a ratio that fits the speed, so D can be selected again without a howl', () => {
+    const sim = inDrive();
+    drive(sim, 0.7, 20);
+    expect(speedKmh(sim)).toBeGreaterThan(80);
+    sim.controls.throttle = 0;
+    setSelector(sim, 'N');
+    expect(peak(sim, 6, (s) => Math.abs(s.cvt.primaryRpm))).toBeLessThan(6000);
+    expect(Math.abs(sim.cvt.primaryRpm)).toBeLessThan(2500);
+    setSelector(sim, 'D');
+    expect(peak(sim, 3, (s) => s.engine.rpm)).toBeLessThan(3000);
+  });
+});

@@ -34,6 +34,14 @@ export const PHASES: Record<Phase, { name: string; text: string }> = {
     name: 'Cruising',
     text: 'The CVT picks a tall ratio to keep the engine slow. The torque converter should be locked now, which saves fuel.',
   },
+  pulling: {
+    name: 'Pulling hard',
+    text: 'A hill, the wind or a brake takes all the power, so the car gains no speed. The CVT keeps the engine fast to help.',
+  },
+  revving: {
+    name: 'Revving',
+    text: 'The engine speeds up on its own. In P and N, no power goes to the wheels.',
+  },
   coasting: {
     name: 'Coasting',
     text: 'The wheels turn the engine. Above idle speed, the injectors switch off and no fuel is used.',

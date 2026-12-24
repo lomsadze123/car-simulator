@@ -12,12 +12,17 @@ export type Phase =
   | 'warm-idle'
   | 'accelerating'
   | 'cruising'
+  | 'pulling'
+  | 'revving'
   | 'coasting'
   | 'braking'
   | 'rolling'
   | 'no-drive';
 
 /** What the car is doing now, as one word for the screen to explain. */
+/** On a level road, the CVT keeps the engine below this once the speed is steady. */
+const HARD_WORK_RPM = 3000;
+
 export function phaseOf(sim: Sim): Phase {
   const { controls, engine, vehicle, heat } = sim;
   if (engine.cranking) return 'cranking';
@@ -33,12 +38,11 @@ export function phaseOf(sim: Sim): Phase {
   if (controls.brake > 0) return 'braking';
   if (!standing && (controls.selector === 'N' || controls.selector === 'P')) return 'rolling';
   if (controls.throttle === 0) return 'coasting';
+  if (controls.selector === 'N' || controls.selector === 'P') return 'revving';
   // Judged by the level, because the supply comes back for moments while the fluid moves.
-  if (controls.selector !== 'N' && controls.selector !== 'P' && sim.cvt.fluid < 0.35)
-    return 'no-drive';
-  return vehicle.smoothAcceleration * Math.sign(vehicle.wheel || 1) > 0.25
-    ? 'accelerating'
-    : 'cruising';
+  if (sim.cvt.fluid < 0.35) return 'no-drive';
+  if (vehicle.smoothAcceleration * Math.sign(vehicle.wheel || 1) > 0.25) return 'accelerating';
+  return standing || engine.rpm > HARD_WORK_RPM ? 'pulling' : 'cruising';
 }
 
 export type Warning =
